@@ -11,7 +11,7 @@ function ajoute(sid, liste, code) {
     if (!o.titre || !/^https?:\/\//.test(o.url || "")) continue;
     const d = offres.get(o.id);
     if (d) { if (code && !d.r.includes(code)) d.r.push(code); if (o.contrat === "Alternance") d.contrat = "Alternance"; continue; }
-    if (o.date && Date.now() - new Date(o.date) > 120 * 864e5) continue; // trop vieille
+    if (sid !== "acuite" && o.date && Date.now() - new Date(o.date) > 120 * 864e5) continue; // trop vieille
     const dep = o.dep || (o.ville && U.trouveVille(o.ville)?.dep) || (o.lat != null && U.plusProche(o.lat, o.lon)?.dep) || "";
     const n = { id: o.id, titre: o.titre.slice(0, 180), sid, source: o.source, url: o.url, r: code ? [code] : U.classeTitre(o.titre) };
     for (const k of ["ent", "ville", "zone", "contrat", "salaire", "via", "partiel", "teletravail"]) if (o[k]) n[k] = o[k];
