@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cerise, mes offres d'emploi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff9fc0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="cerise.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght,SOFT@9..144,600,100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="haut">
+  <a class="logo" href="./"><img src="cerise.svg" alt="" width="34" height="34">Cerise</a>
+  <nav aria-label="Navigation principale">
+    <button type="button" data-vue="chercher" aria-current="page">Chercher</button>
+    <button type="button" data-vue="mesoffres">Mes offres <b id="nbFav" hidden></b></button>
+    <button type="button" id="btnSources">Sources</button>
+  </nav>
+</header>
+
+<main id="chercher">
+  <section class="hero">
+    <svg class="dessin" viewBox="0 0 420 380" aria-hidden="true">
+      <defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4f7d"/><stop offset="1" stop-color="#c4094a"/></linearGradient></defs>
+      <path d="M262 22C206 78 150 128 128 214M262 22c14 74 34 116 44 170" fill="none" stroke="#5d7f35" stroke-width="10" stroke-linecap="round"/>
+      <path d="M262 24c36-34 98-32 134 2-32 44-96 46-134-2Z" fill="#7fa650"/><path d="M262 24c44 6 88 8 134 2-32 44-96 46-134-2Z" fill="#668d3b"/>
+      <circle cx="122" cy="276" r="86" fill="url(#r)"/><path d="M190 224a86 86 0 0 1-128 114 86 86 0 0 0 128-114Z" fill="#9c0439" opacity=".55"/><ellipse cx="90" cy="238" rx="24" ry="14" transform="rotate(-38 90 238)" fill="#ffc2d3"/><path d="M96 200q28 20 58-2" fill="none" stroke="#8f0334" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="306" cy="256" r="78" fill="url(#r)"/><path d="M368 208a78 78 0 0 1-118 102 78 78 0 0 0 118-102Z" fill="#9c0439" opacity=".55"/><ellipse cx="277" cy="222" rx="21" ry="12" transform="rotate(-38 277 222)" fill="#ffc2d3"/><path d="M282 187q26 18 52-2" fill="none" stroke="#8f0334" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <h1>Trouve ton prochain travail</h1>
+    <form id="form" autocomplete="off">
+      <div class="barre">
+        <div class="champ">
+          <label for="quoi">Quel métier ?</label>
+          <input id="quoi" type="text" placeholder="Opticienne, vendeuse, assistante…" role="combobox" aria-expanded="false" aria-controls="sugQuoi" aria-autocomplete="list" maxlength="100">
+          <ul class="sug" id="sugQuoi" role="listbox" hidden></ul>
+        </div>
+        <div class="champ">
+          <label for="ou">Où ?</label>
+          <input id="ou" type="text" placeholder="Ville, code postal, département" role="combobox" aria-expanded="false" aria-controls="sugOu" aria-autocomplete="list" maxlength="60">
+          <button type="button" id="ici" title="Utiliser ma position"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span>Autour de moi</span></button>
+          <ul class="sug" id="sugOu" role="listbox" hidden></ul>
+        </div>
+        <button class="go" type="submit">Rechercher</button>
+      </div>
+      <p class="msg" id="msgLieu" role="status" hidden></p>
+    </form>
+  </section>
+
+  <div class="corps deux">
+  <aside aria-label="Filtres">
+    <fieldset class="puces" id="contrats"><legend>Type de contrat</legend></fieldset>
+    <div class="bloc"><h3>Diplôme préparé ou obtenu</h3><button type="button" class="choix" id="btnDip"><span>Diplôme</span><b id="txtDip">Tous</b></button><button type="button" class="efface" id="noDip" hidden>Retirer le diplôme</button><label class="case" id="lMention" hidden><input type="checkbox" id="fMention"> Cite mon diplôme</label></div>
+    <button type="button" class="second" id="plusFiltres" aria-expanded="false" aria-controls="autresFiltres">Plus de filtres</button>
+    <div id="autresFiltres">
+      <div class="bloc"><h3>Affiner</h3><label class="choix">Distance <select id="rayon"><option value="0">Ville seule</option><option value="5">5 km</option><option value="10">10 km</option><option value="20" selected>20 km</option><option value="30">30 km</option><option value="50">50 km</option><option value="100">100 km</option></select></label>
+      <label class="choix">Publiée <select id="jours"><option value="0">n'importe quand</option><option value="1">depuis hier</option><option value="3">depuis 3 jours</option><option value="7">depuis 1 semaine</option><option value="14">depuis 2 semaines</option><option value="31">depuis 1 mois</option></select></label>
+      <label class="case"><input type="checkbox" id="fPartiel"> Temps partiel</label>
+      <label class="case"><input type="checkbox" id="fTele"> Télétravail</label></div>
+      <div class="bloc"><div class="rapides"><h3>Même recherche sur</h3><span id="liens"></span><button type="button" id="btnAutres">Autres sites</button></div></div>
+    </div>
+  </aside>
+  <section aria-label="Offres">
+    <div id="accueil" class="accueil"><h2>Pour commencer</h2><div class="idees" id="idees"></div></div>
+    <div id="resultats" hidden>
+      <div class="tete">
+        <div><h2 id="compte" aria-live="polite"></h2><p id="sousCompte"></p></div>
+        <div class="outils">
+          <label>Trier par <select id="tri"><option value="pert">les plus adaptées</option><option value="date">les plus récentes</option><option value="km">les plus proches</option></select></label>
+        </div>
+      </div>
+      <div class="etats" id="etats" aria-label="Sources interrogées"></div>
+      <ul class="liste" id="liste"></ul>
+      <div id="fin" class="fin"></div>
+    </div>
+  </section>
+  </div>
+</main>
+
+<main id="mesoffres" hidden>
+  <section class="corps">
+    <h1>Mes offres</h1>
+    <p>Les offres que tu gardes, et où tu en es pour chacune. Tout reste dans ce navigateur, personne d'autre ne les voit.</p>
+    <div class="puces" id="filtreSuivi"></div>
+    <ul class="liste" id="listeFav"></ul>
+  </section>
+</main>
+
+<dialog id="dDip" aria-labelledby="tDip"><div class="dt"><h2 id="tDip">Quel diplôme ?</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div>
+  <label class="vh" for="qDip">Chercher un diplôme</label><input id="qDip" type="search" placeholder="BTS OL, bac pro, communication…"><div id="listeDip"></div></dialog>
+<dialog id="dOffre" aria-labelledby="tOffre"></dialog>
+<dialog id="dAutres" aria-labelledby="tAutres"><div class="dt"><h2 id="tAutres">La même recherche ailleurs</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div><p class="desc">Indeed et LinkedIn n'autorisent pas les autres sites à copier leurs offres. Un clic ouvre leur page avec ta recherche déjà remplie.</p><div class="liens" id="liensTous"></div></dialog>
+<dialog id="dSrc" aria-labelledby="tSrc"><div class="dt"><h2 id="tSrc">Sources d'offres</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div><div id="contenuSrc"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
