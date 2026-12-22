@@ -1,6 +1,6 @@
 // Cerise : moteur de recherche d'emploi personnel. Lancement : node server.js
 const http = require("http"), fs = require("fs"), path = require("path"), { exec } = require("child_process");
-const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, detailFT } = require("./lib/sources"), { requete, garde, DEJA_CIBLEES } = require("./lib/moteur")(U, DIPLOMES);
+const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, detailFT } = require("./lib/sources"), { requete, garde, DEJA_CIBLEES } = require("./lib/moteur")(U, DIPLOMES, require("./lib/ecoles"));
 const PORT = +process.env.PORT || 4321, URL_SITE = `http://localhost:${PORT}`, CONF = path.join(__dirname, "config.json");
 const CLES = [...new Set(sources.flatMap(s => s.cles || []))];
 const conf = () => { try { return JSON.parse(fs.readFileSync(CONF, "utf8")); } catch { return {}; } };

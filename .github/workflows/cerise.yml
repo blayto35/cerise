@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 60
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.pages2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -30,4 +30,11 @@ jobs:
         with:
           path: site
       - id: pages
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # GitHub ne retrouve pas toujours le fichier tout de suite : second essai une minute plus tard
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 60
+      - id: pages2
+        if: steps.pages.outcome == 'failure'
         uses: actions/deploy-pages@v4

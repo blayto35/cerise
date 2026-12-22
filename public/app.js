@@ -131,7 +131,7 @@ function bilan() {
   const s = etat, dispo = [...s.offres.values()].filter(passe).length, total = Object.values(s.src).reduce((a, x) => a + Math.max(x.total, x.n), 0), attend = Object.values(s.src).some(x => x.attente), encore = Object.keys(s.suites || {}).length > 0;
   $("#compte").textContent = s.panne ? "Le site ne répond plus" : !dispo && s.charge ? "Je cherche…" : `${nb(dispo)} offre${dispo > 1 ? "s" : ""} chargée${dispo > 1 ? "s" : ""}`;
   const d = infos.diplomes.find(x => x.id === s.q.diplome);
-  $("#sousCompte").textContent = [s.q.quoi || (d && d.complet) || "Tous les métiers", s.q.lieu ? s.q.lieu.nom + (s.q.lieu.type === "ville" && s.q.rayon ? ` et ${s.q.rayon} km autour` : "") : "toute la France", s.q.contrats.join(", ")].filter(Boolean).join(" · ") + (total > dispo * 1.2 && encore && !s.charge ? `. Environ ${nb(total)} annonces trouvées en tout, la suite arrive en descendant.` : "") + (window.CERISE?.date && !s.charge ? `. Mis à jour ${maj()}.` : "");
+  $("#sousCompte").textContent = [s.q.quoi || (d && d.complet) || "Tous les métiers", s.q.lieu ? s.q.lieu.nom + (s.q.lieu.type === "ville" && s.q.rayon ? ` et ${s.q.rayon} km autour` : "") : "toute la France", s.q.contrats.join(", ")].filter(Boolean).join(" · ") + (total > dispo * 1.2 && encore && !s.charge ? `. Environ ${nb(total)} annonces trouvées en tout, la suite arrive en descendant.` : "") + (d || s.q.contrats.includes("Alternance") ? ". Annonces d'écoles retirées" : "") + (window.CERISE?.date && !s.charge ? `. Mis à jour ${maj()}.` : "");
   $("#etats").innerHTML = infos.sources.filter(x => s.src[x.id]).map(x => { const y = s.src[x.id]; return `<span class="${y.err ? "ko" : ""}">${esc(x.nom)} <b>${y.err ? "indisponible" : y.attente && !y.n ? "…" : nb(y.n)}</b></span>`; }).join("");
   const f = $("#fin");
   if (s.panne) f.innerHTML = window.CERISE ? "<p>Vérifie ta connexion internet, puis relance la recherche.</p>" : "<p>Vérifie que la fenêtre noire « Cerise » est toujours ouverte, puis relance la recherche.</p>";
@@ -155,7 +155,7 @@ const lieuDe = o => [o.ville || o.zone, o.km > 0 ? `à ${o.km} km` : ""].filter(
 const origine = o => esc(o.source) + (o.via ? ` via ${esc(o.via)}` : "") + (o.aussi ? `, aussi sur ${Object.keys(o.aussi).map(esc).join(", ")}` : "");
 function carte(o, suivi) {
   return `<li class="offre ${vues.has(o.id) && !suivi ? "vue" : ""}" data-id="${esc(o.id)}"><div class="l1"><h3><button type="button" data-a="lire">${esc(o.titre)}</button></h3><button type="button" class="coeur" data-a="coeur" aria-pressed="${!!fav[o.id]}" aria-label="Garder cette offre">${COEUR}</button></div>
-  <p class="qui">${esc([o.ent, lieuDe(o)].filter(Boolean).join(" · "))}</p>${tags(o)}${o.desc ? `<p class="res">${esc(o.desc.slice(0, 260))}</p>` : ""}
+  <p class="qui">${esc([o.ent || (o.contrat === "Alternance" && "Entreprise non précisée"), lieuDe(o)].filter(Boolean).join(" · "))}</p>${tags(o)}${o.desc ? `<p class="res">${esc(o.desc.slice(0, 260))}</p>` : ""}
   ${suivi ? `<div class="suivi"><label class="vh" for="s${esc(o.id)}">Où en es-tu ?</label><select id="s${esc(o.id)}" data-a="suivi">${SUIVI.map(x => `<option ${x === o.suivi ? "selected" : ""}>${x}</option>`).join("")}</select><label class="vh" for="n${esc(o.id)}">Note</label><textarea id="n${esc(o.id)}" data-a="note" rows="2" placeholder="Une note : contact, date d'entretien…">${esc(o.note)}</textarea></div>` : ""}
   <div class="bas"><span>${[quand(o.date), origine(o)].filter(Boolean).join(" · ")}</span><a class="voir" href="${lien(o.url)}" target="_blank" rel="noopener noreferrer" data-a="ouvrir">Voir l'offre</a></div></li>`;
 }
@@ -175,7 +175,7 @@ $("#liste").onclick = $("#listeFav").onclick = clic; $("#liste").onauxclick = cl
 async function lire(id) {
   const o = trouve(id), d = $("#dOffre"); if (!o) return; vu(id);
   const court = o.desc.length < 500;
-  d.innerHTML = `<div class="dt" data-id="${esc(id)}"><h2 id="tOffre">${esc(o.titre)}</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div><p class="qui" style="margin:8px 0 12px">${esc([o.ent, lieuDe(o), quand(o.date)].filter(Boolean).join(" · "))}</p>${tags(o)}
+  d.innerHTML = `<div class="dt" data-id="${esc(id)}"><h2 id="tOffre">${esc(o.titre)}</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div><p class="qui" style="margin:8px 0 12px">${esc([o.ent || (o.contrat === "Alternance" && "Entreprise non précisée"), lieuDe(o), quand(o.date)].filter(Boolean).join(" · "))}</p>${tags(o)}
     <p class="desc" id="plusInfo" hidden></p><p class="desc">${esc(o.desc || "Le détail est sur le site d'origine.")}${court && o.desc ? "\n\nCeci est un extrait. L'annonce complète est sur le site d'origine." : ""}</p>
     <div class="actions" data-id="${esc(id)}"><a class="voir" href="${lien(o.url)}" target="_blank" rel="noopener noreferrer">Voir et postuler sur ${esc(o.source)}</a>${Object.entries(o.aussi || {}).map(([s, u]) => `<a class="voir" href="${lien(u)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`).join("")}<button type="button" class="second" id="gOffre">${fav[id] ? "Retirer de mes offres" : "Garder l'offre"}</button></div>`;
   $("#gOffre").onclick = e => { basculer(id); e.target.textContent = fav[id] ? "Retirer de mes offres" : "Garder l'offre"; };
