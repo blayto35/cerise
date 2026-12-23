@@ -169,10 +169,10 @@ async function directEmploi(deps) {
   ecrit("index.json", { date: new Date().toISOString(), total: l.length, deps: Object.keys(parDep).sort((a, b) => parDep[b].length - parDep[a].length), codes: Object.keys(parCode), diplomes: DIPLOMES, sources: Object.keys(src).map(id => ({ id, nom: S[id].nom, n: src[id] })) });
   ecrit("directemploi.json", l.filter(o => o.sid === "directemploi"));
   ecrit("hellowork.json", Object.fromEntries(pagesHW));
-  for (const f of fs.readdirSync("public")) fs.copyFileSync("public/" + f, path.join(SORTIE, f));
+  fs.cpSync("public", SORTIE, { recursive: true });
   for (const f of fs.readdirSync("data")) fs.copyFileSync("data/" + f, path.join(SORTIE, "data", f));
   for (const f of ["util.js", "moteur.js"]) fs.copyFileSync("lib/" + f, path.join(SORTIE, f));
   const v = Date.now().toString(36), h = path.join(SORTIE, "index.html");
-  fs.writeFileSync(h, fs.readFileSync(h, "utf8").replace('<script src="app.js"></script>', ["util", "moteur", "enligne", "app"].map(x => `<script src="${x}.js?v=${v}"></script>`).join("\n")).replace("style.css", "style.css?v=" + v));
+  fs.writeFileSync(h, fs.readFileSync(h, "utf8").replace('<script src="app.js"></script>', ["util", "moteur", "enligne", "app"].map(x => `<script src="${x}.js"></script>`).join("\n")).replace(/(<script src="[\w-]+\.js)"/g, `$1?v=${v}"`).replace("style.css", "style.css?v=" + v));
   process.exit(0);
 })();

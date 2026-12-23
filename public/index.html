@@ -18,6 +18,7 @@
   <nav aria-label="Navigation principale">
     <button type="button" data-vue="chercher" aria-current="page">Chercher</button>
     <button type="button" data-vue="mesoffres">Mes offres <b id="nbFav" hidden></b></button>
+    <button type="button" data-vue="cv">Mon CV</button>
   </nav>
 </header>
 
@@ -73,6 +74,18 @@
   </section>
 </main>
 
+<main id="cv" hidden>
+  <section class="corps">
+    <h1>Mon CV</h1>
+    <ol class="etapes" id="cvEtapes" aria-label="Étapes"></ol><p class="ou" id="cvOu"></p>
+    <div class="atelier">
+      <div class="carnet"><div id="cvForm"></div><div class="pas"><button type="button" class="second" id="cvAvant">Retour</button><button type="button" class="second" id="cvVoir">Aperçu</button><button type="button" class="voir" id="cvApres">Continuer</button></div></div>
+      <div class="feuille"><div class="ftete"><span id="cvLeg" role="status"></span><button type="button" class="efface" data-pdf>Télécharger en PDF</button></div><div id="cvApercu"></div></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dCv" aria-labelledby="tCv"><div class="dt"><h2 id="tCv">Aperçu</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div><div id="cvGrand"></div></dialog>
 <dialog id="dDip" aria-labelledby="tDip"><div class="dt"><h2 id="tDip">Quel diplôme ?</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div>
   <label class="vh" for="qDip">Chercher un diplôme</label><input id="qDip" type="search" placeholder="BTS OL, bac pro, communication…"><div id="listeDip"></div></dialog>
 <dialog id="dOffre" aria-labelledby="tOffre"></dialog>
@@ -80,5 +93,8 @@
 <dialog id="dSrc" aria-labelledby="tSrc"><div class="dt"><h2 id="tSrc">Sources d'offres</h2><button type="button" class="x" data-ferme aria-label="Fermer">×</button></div><div id="contenuSrc"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="app.js"></script>
+<script src="cv-donnees.js"></script>
+<script src="cv-pdf.js"></script>
+<script src="cv.js"></script>
 </body>
 </html>

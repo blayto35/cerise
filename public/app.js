@@ -75,7 +75,7 @@ $("#listeDip").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) 
 
 /* ---------- Recherche ---------- */
 const cle = o => !o.ent ? o.id : [norm(o.titre.replace(/\(?\b[hf]\s*\/\s*[hf]x?\b\)?/gi, "")), norm(o.ent), norm(o.ville || o.zone).replace(/ \d.*/, "")].join("|");
-async function lancer() {
+async function lancer(fond) { // fond : recherche reprise à l'ouverture, sans quitter l'onglet affiché
   if (document.activeElement?.closest("#form")) document.activeElement.blur(); // ferme les suggestions et le clavier du téléphone
   const txt = $("#ou").value.trim();
   if (txt && !lieu) { const l = (await api("/api/lieux?q=" + encodeURIComponent(txt)).catch(() => []))[0]; if (!l) return dire(`Je ne connais pas « ${txt} ». Essaie le code postal ou une ville proche.`); choisirLieu(l); }
@@ -86,7 +86,7 @@ async function lancer() {
   etat = { n: ++num, q, stop: new AbortController(), offres: new Map(), montrees: [], src: {}, suites: null, charge: false, tours: 0, proches: false, dip: "" };
   $("#lRayon").hidden = lieu?.type !== "ville"; // la distance n'a de sens qu'autour d'une ville
   $("#accueil").hidden = true; $("#resultats").hidden = false; $("#liste").innerHTML = "";
-  liens(q); vue("chercher"); charger();
+  liens(q); if (!fond) vue("chercher"); charger();
 }
 async function charger() {
   const s = etat; if (!s || s.charge || (s.suites && !Object.keys(s.suites).length)) return;
@@ -226,7 +226,7 @@ function favoris() {
 $("#filtreSuivi").onclick = e => { const b = e.target.closest("button"); if (b) { filtre = b.dataset.s; favoris(); } };
 $("#listeFav").addEventListener("input", e => { const id = e.target.closest("[data-id]")?.dataset.id; if (!fav[id]) return; if (e.target.dataset.a === "note") fav[id].note = e.target.value; if (e.target.dataset.a === "suivi") { fav[id].suivi = e.target.value; if (filtre && n0(filtre) === 0) filtre = ""; sauve(); return favoris(); } sauve(); });
 const n0 = s => Object.values(fav).filter(o => o.suivi === s).length;
-function vue(v) { $("#chercher").hidden = v !== "chercher"; $("#mesoffres").hidden = v !== "mesoffres"; $$("nav [data-vue]").forEach(b => b.dataset.vue === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); if (v === "mesoffres") favoris(); }
+function vue(v) { $$("main").forEach(m => m.hidden = m.id !== v); history.replaceState(null, "", v === "cv" ? "#cv" : location.pathname + location.search); $$("nav [data-vue]").forEach(b => b.dataset.vue === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); if (v === "mesoffres") favoris(); document.dispatchEvent(new CustomEvent("vue", { detail: v })); }
 $$("nav [data-vue]").forEach(b => b.onclick = () => { vue(b.dataset.vue); scrollTo(0, 0); });
 
 /* ---------- Autres sites ---------- */
@@ -266,6 +266,7 @@ $("#contenuSrc").onclick = e => e.target.dataset.eff !== undefined && envoieCles
 $$("dialog").forEach(d => d.onclick = e => { if (e.target === d || e.target.closest("[data-ferme]")) d.close(); });
 let tt; function toast(t) { const x = $("#toast"); x.textContent = t; x.hidden = false; clearTimeout(tt); tt = setTimeout(() => x.hidden = true, 2600); }
 
-sauve();
-api("/api/infos").then(i => { infos = i; idees(); const q = lit("cerise.q", null); if (q) { remplir(q); lancer(); } });
+sauve(); if (location.hash === "#cv") vue("cv");
+const pret = api("/api/infos").then(i => { infos = i; idees(); const q = lit("cerise.q", null); if (q) { remplir(q); lancer(true); } });
+window.OUTILS = { esc, norm, api, toast, suggestions, trouveDip, pret, infos: () => infos }; // partagés avec cv.js
 }

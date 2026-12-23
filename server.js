@@ -6,7 +6,7 @@ const CLES = [...new Set(sources.flatMap(s => s.cles || []))];
 const conf = () => { try { return JSON.parse(fs.readFileSync(CONF, "utf8")); } catch { return {}; } };
 const active = (s, k) => !s.cles || s.cles.every(c => k[c]);
 const CIBLEES = new Set(["francetravail", "ftapi", "acuite", "lba", "lhotellerie", "mistertemp", "interaction", "startpeople", "synergie", "actual", "leclerc", "locaux35", "directemploi", "temporis", "samsic", "lip", "interimnation", "michaelpage", "studentjob", "admr", "bretons"]); // une page sans résultat n'y signifie pas la fin
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json", ".ttf": "font/ttf" };
 const ouvre = () => { if (!process.env.SANS_NAVIGATEUR) exec(process.platform === "win32" ? `start "" "${URL_SITE}"` : `open "${URL_SITE}" || xdg-open "${URL_SITE}"`); };
 
 const corps = req => new Promise((ok, ko) => { let d = ""; req.on("data", c => { d += c; if (d.length > 2e5) { ko(new Error("trop gros")); req.destroy(); } }); req.on("end", () => { try { ok(JSON.parse(d || "{}")); } catch (e) { ko(e); } }); });
