@@ -5,7 +5,7 @@ const PORT = +process.env.PORT || 4321, URL_SITE = `http://localhost:${PORT}`, C
 const CLES = [...new Set(sources.flatMap(s => s.cles || []))];
 const conf = () => { try { return JSON.parse(fs.readFileSync(CONF, "utf8")); } catch { return {}; } };
 const active = (s, k) => !s.cles || s.cles.every(c => k[c]);
-const CIBLEES = new Set(["francetravail", "ftapi", "acuite", "lba", "lhotellerie", "mistertemp", "interaction", "startpeople", "synergie", "actual", "leclerc", "locaux35"]); // une page sans résultat n'y signifie pas la fin
+const CIBLEES = new Set(["francetravail", "ftapi", "acuite", "lba", "lhotellerie", "mistertemp", "interaction", "startpeople", "synergie", "actual", "leclerc", "locaux35", "directemploi", "temporis", "samsic", "lip", "interimnation", "michaelpage", "studentjob", "admr", "bretons"]); // une page sans résultat n'y signifie pas la fin
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json" };
 const ouvre = () => { if (!process.env.SANS_NAVIGATEUR) exec(process.platform === "win32" ? `start "" "${URL_SITE}"` : `open "${URL_SITE}" || xdg-open "${URL_SITE}"`); };
 

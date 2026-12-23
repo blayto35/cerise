@@ -83,6 +83,15 @@ async function helloWork(base, minutes) {
   b.reprises = 0; for (const o of reprises) if (!offres.has(o.id) && !ecoles.has(o.id)) { offres.set(o.id, o); b.reprises++; }
   b.s = Math.round((Date.now() - debut) / 1000); b.pages35 = pagesHW.size; b.resteALire = [...pagesHW.values()].filter(v => !v[0]).length; b.pause = pause;
 }
+// Directemploi : 750 offres au plus par liste, donc une liste par contrat et par secteur pour couvrir toute l'Ille-et-Vilaine
+async function directEmploi(deps) {
+  const secteurs = new Set(["26-sante-paramedical-biologie-pharmacie", "22-production-mecanique-maintenance", "6-commercial-vente", "16-commerces-et-grande-distribution"]), faits = new Set();
+  const liste = (chemin, max) => async () => { for (let p = 1; p <= max; p++) { const r = await S.directemploi.page(chemin, p, secteurs); ajoute("directemploi", r.offres); if (!r.plus) break; await dort(250); } };
+  await file("directemploi", ["", "cdi-", "cdd-", "interim-", "alternance-", "stage-", "freelance-"].map(c => liste(c + "ille-et-vilaine-metiers-secteurs", ESSAI ? 2 : 50)));
+  for (;;) { const l = [...secteurs].filter(x => !faits.has(x)); if (!l.length || ESSAI && faits.size) break; l.forEach(x => faits.add(x)); await file("directemploi", l.map(x => liste("ille-et-vilaine-metiers-" + x, ESSAI ? 1 : 50))); }
+  await file("directemploi", deps.filter(d => d !== "35").map(d => liste(S.hellowork.lieu({ type: "dep", code: d }).replace(/^departement_|-[^-]*$/g, "") + "-metiers-secteurs", 5)));
+  bilan.directemploi.secteurs = faits.size;
+}
 (async () => {
   const deps = U.departements.map(d => d.code).slice(0, ESSAI ? 3 : 999), codes = [...new Set(DIPLOMES.flatMap(d => d.rome))].slice(0, ESSAI ? 3 : 999);
   const termes = [...new Set(DIPLOMES.flatMap(d => d.termes))].slice(0, ESSAI ? 4 : 999), alt = { contrats: ["Alternance"] };
@@ -107,6 +116,17 @@ async function helloWork(base, minutes) {
     file("actual", [...new Set(["", ...larges, ...termes])].flatMap(quoi => [parPages("actual", { quoi, lieu: d35 }, 1), parPages("actual", { quoi }, 1)]).concat(regions.map(lieu => parPages("actual", { lieu }, 1)))),
     file("abalone", [parPages("abalone", {}, ESSAI ? 2 : 200)]),
     file("leclerc", [...bourgs, ...villes].map(lieu => parPages("leclerc", { lieu }, 6))),
+    directEmploi(deps),
+    file("crit", [parPages("crit", {}, ESSAI ? 2 : 1000)], 1),
+    file("temporis", [...bourgs.map(lieu => parPages("temporis", { lieu }, 8)), parPages("temporis", {}, ESSAI ? 2 : 1000)], 2),
+    file("samsic", [...bourgs.map(lieu => parPages("samsic", { lieu }, 10))], 2).then(() => file("samsic", [parPages("samsic", {}, ESSAI ? 2 : 350)], 1)),
+    file("lip", [...bourgs, ...villes].map(lieu => parPages("lip", { lieu }, 1)).concat(parPages("lip", {}, ESSAI ? 2 : 150)), 2),
+    file("partnaire", [parPages("partnaire", {}, ESSAI ? 2 : 250)], 1),
+    file("interimnation", [parPages("interimnation", { lieu: bourgs[0] }, 2), parPages("interimnation", {}, ESSAI ? 2 : 100)], 1),
+    file("michaelpage", ["35", ...deps.filter(d => d !== "35")].map(code => parPages("michaelpage", { lieu: { type: "dep", code } }, 12)), 2),
+    file("studentjob", [...bourgs, ...villes].map(lieu => parPages("studentjob", { lieu }, 6)), 2),
+    file("admr", [parPages("admr", { lieu: d35 }, 5), parPages("admr", {}, 40)], 1),
+    file("bretons", [parPages("bretons", {}, 1)], 1),
     file("locaux35", [parPages("locaux35", { lieu: d35 }, 12)]),
     file("francetravail", [
       ...(ESSAI ? ["D1106"] : U.codesRome).map(code => ftTout({ code, dep: "35" }, 900)),   // tous les métiers en Ille-et-Vilaine

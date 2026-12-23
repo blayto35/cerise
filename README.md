@@ -7,4 +7,4 @@ Moteur de recherche d'emploi : réunit les offres de plusieurs sites, avec filtr
 
 Chaque offre renvoie vers l'annonce d'origine.
 
-Sources : `lib/sources.js` (France Travail, Meteojob, Jobijoba…) et `lib/sources-plus.js` (HelloWork, enseignes, intérim, employeurs du 35). L'Ille-et-Vilaine est parcourue plus finement, commune par commune et métier par métier. HelloWork limite le nombre de pages par minute : la collecte lui réserve 42 minutes, à petit rythme, et retient dans `hellowork.json` les pages déjà lues. Chaque passage lit les pages jamais vues et garde 4 jours les offres trouvées avant.
+Sources : `lib/sources.js` (France Travail, Meteojob, Jobijoba…) et `lib/sources-plus.js` (HelloWork, enseignes, intérim, employeurs du 35) et `lib/sources-35.js` (Directemploi, Crit, Temporis, Samsic, ADMR, employeurs bretons). L'Ille-et-Vilaine est parcourue plus finement, commune par commune et métier par métier. HelloWork limite le nombre de pages par minute : la collecte lui réserve 42 minutes, à petit rythme, et retient dans `hellowork.json` les pages déjà lues. Chaque passage lit les pages jamais vues et garde 4 jours les offres trouvées avant.
