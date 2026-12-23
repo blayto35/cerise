@@ -2,11 +2,13 @@
 // Essai rapide : ESSAI=1 node collecte.js
 process.env.SANS_CACHE = "1"; // chaque page n'est lue qu'une fois
 const fs = require("fs"), path = require("path");
-const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, ftPage } = require("./lib/sources"), estEcole = require("./lib/ecoles");
+const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, ftPage } = require("./lib/sources"), estEcole = require("./lib/ecoles"), { classeDiplome } = require("./lib/moteur")(U, DIPLOMES);
 const ESSAI = !!process.env.ESSAI, SORTIE = path.join(__dirname, "site"), debut = Date.now();
 const S = Object.fromEntries(sources.map(s => [s.id, s])), offres = new Map(), ecoles = new Set(), bilan = {};
 const vide = { quoi: "", rayon: 20, jours: 0, tri: "date", contrats: [], diplome: null, lieu: null, rome: [] };
 
+// Diplôme d'une alternance, lu dans le texte complet de l'annonce `o` et rangé dans `n`
+function diplome(n, o) { const { dips, dipSur, dipType } = classeDiplome({ titre: o.titre, desc: o.desc || "", diplomes: o.diplomes }); n.dips = dips; if (dipSur) n.dipSur = true; if (dipType) n.dipType = dipType; }
 function ajoute(sid, liste, code) {
   // La copie détache les textes de la page d'où ils viennent : sans elle, chaque offre garde toute sa page en mémoire
   for (const o of JSON.parse(JSON.stringify(liste))) {
@@ -15,7 +17,8 @@ function ajoute(sid, liste, code) {
     const d = offres.get(o.id);
     // Une école qui cherche des élèves n'est pas un employeur : écartée, sur le texte complet de l'annonce
     if (estEcole(d?.contrat === "Alternance" ? { ...o, contrat: "Alternance" } : o)) { ecoles.add(o.id); offres.delete(o.id); continue; }
-    if (d) { if (code && !d.r.includes(code)) d.r.push(code); if (o.contrat === "Alternance") d.contrat = "Alternance"; continue; }
+    if (d) { if (code && !d.r.includes(code)) d.r.push(code); if (o.contrat === "Alternance") d.contrat = "Alternance";
+      if (o.diplomes?.length && d.contrat === "Alternance") { d.diplomes = [...new Set([...(d.diplomes || []), ...o.diplomes])].slice(0, 4); diplome(d, d); } continue; }
     if (sid !== "acuite" && o.date && Date.now() - new Date(o.date) > 120 * 864e5) continue; // trop vieille
     const dep = o.dep || (o.ville && U.trouveVille(o.ville)?.dep) || (o.lat != null && U.plusProche(o.lat, o.lon)?.dep) || "";
     const n = { id: o.id, titre: o.titre.slice(0, 180), sid, source: o.source, url: o.url, r: code ? [code] : U.classeTitre(o.titre) };
@@ -23,6 +26,7 @@ function ajoute(sid, liste, code) {
     if (dep) n.dep = dep; if (o.date) n.date = o.date.slice(0, 10); if (o.diplomes?.length) n.diplomes = o.diplomes.slice(0, 3);
     if (o.lat != null) { n.lat = +(+o.lat).toFixed(3); n.lon = +(+o.lon).toFixed(3); }
     if (o.desc) n.desc = o.desc.replace(/\s+/g, " ").slice(0, 240);
+    if (n.contrat === "Alternance") diplome(n, o);
     offres.set(o.id, n);
   }
 }
@@ -136,7 +140,7 @@ async function directEmploi(deps) {
     file("meteojob", [...termes.flatMap(quoi => [parPages("meteojob", { quoi, ...alt }, 4), parPages("meteojob", { quoi }, 4)]), ...villes.flatMap(lieu => [parPages("meteojob", { lieu, ...alt }, 4), parPages("meteojob", { lieu }, 6)]), ...pres("meteojob", 4, 8, 1)]),
     file("talent", [...termes.flatMap(quoi => [parPages("talent", { quoi, ...alt }, 2), parPages("talent", { quoi }, 2)]), ...villes.flatMap(lieu => [parPages("talent", { lieu, ...alt }, 2), parPages("talent", { lieu }, 2)]), ...pres("talent", 2, 3, 1)], 2),
     file("jobijoba", [...termes.flatMap(quoi => [parPages("jobijoba", { quoi, ...alt }, 1), parPages("jobijoba", { quoi }, 1)]), ...villes.flatMap(lieu => [parPages("jobijoba", { lieu, ...alt }, 1), parPages("jobijoba", { lieu }, 1), ...phares.flatMap(quoi => [parPages("jobijoba", { lieu, quoi }, 1), parPages("jobijoba", { lieu, quoi, ...alt }, 1)])]), ...pres("jobijoba", 1, 1, 1)]),
-    file("acuite", ["CDI", "CDD", "Alternance", "Stage", "Indépendant"].map(c => parPages("acuite", { quoi: "opticien", contrats: [c] }, ESSAI ? 1 : 40, "J1405")), 2),
+    file("acuite", [...DIPLOMES.filter(d => d.groupe === "Optique" && d.id !== "Audioprothésiste").map(diplome => parPages("acuite", { diplome, ...alt }, ESSAI ? 1 : 10, "J1405")), ...["CDI", "CDD", "Alternance", "Stage", "Indépendant"].map(c => parPages("acuite", { quoi: "opticien", contrats: [c] }, ESSAI ? 1 : 40, "J1405"))], 2),
     file("servicepublic", [...termes.map(quoi => parPages("servicepublic", { quoi }, 4)), parPages("servicepublic", { contrats: ["Alternance"] }, 15), ...regions.map(lieu => parPages("servicepublic", { lieu }, 12)), ...larges.map(quoi => parPages("servicepublic", { quoi, lieu: d35 }, 4))]),
     file("randstad", [...termes.map(quoi => parPages("randstad", { quoi }, 3)), ...deps.map(code => parPages("randstad", { lieu: { type: "dep", code } }, code === "35" ? 30 : 5))]),
     file("stagefr", [...termes.map(quoi => parPages("stagefr", { quoi }, 4)), ...villes.map(lieu => parPages("stagefr", { lieu }, 3)), ...pres("stagefr", 2, 5)]),

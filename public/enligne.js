@@ -5,10 +5,10 @@ const json = u => { if (!memo.has(u)) memo.set(u, vrai(u).then(r => { if (!r.ok)
 const pret = (async () => {
   const [x, ...d] = await Promise.all([json("index.json?t=" + Math.floor(Date.now() / 6e5)), ...["communes", "departements", "rome"].map(f => json(`data/${f}.json`))]);
   const U = creerUtil(f => d[["communes.json", "departements.json", "rome.json"].indexOf(f)]);
-  window.CERISE.date = x.date; window.CERISE.total = x.total;
+  window.RANA.date = x.date; window.RANA.total = x.total;
   return { x, U, M: creerMoteur(U, x.diplomes) };
 })();
-window.CERISE = { enligne: true };
+window.RANA = { enligne: true };
 
 async function recherche(b) {
   const { x, M } = await pret, q = M.requete(b), v = "?v=" + Date.parse(x.date), codes = q.quoi ? q.rome : q.diplome ? q.diplome.rome : [];

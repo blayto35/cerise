@@ -1,4 +1,4 @@
-// Cerise : moteur de recherche d'emploi personnel. Lancement : node server.js
+// Rana : moteur de recherche d'emploi personnel. Lancement : node server.js
 const http = require("http"), fs = require("fs"), path = require("path"), { exec } = require("child_process");
 const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, detailFT } = require("./lib/sources"), { requete, garde } = require("./lib/moteur")(U, DIPLOMES, require("./lib/ecoles"));
 const PORT = +process.env.PORT || 4321, URL_SITE = `http://localhost:${PORT}`, CONF = path.join(__dirname, "config.json");
@@ -18,7 +18,7 @@ const serveur = http.createServer(async (req, res) => {
     if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "")) return json({ erreur: "accès refusé" }, 403);
     if (req.method === "POST" && req.headers.origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.origin)) return json({ erreur: "accès refusé" }, 403);
     const u = new URL(req.url, URL_SITE), p = u.pathname, g = k => u.searchParams.get(k) || "";
-    if (p === "/api/infos") { const k = conf(); return json({ diplomes: DIPLOMES.map(({ id, groupe, nom, complet, termes }) => ({ id, groupe, nom, complet, termes })), sources: sources.map(s => ({ id: s.id, nom: s.nom, active: active(s, k), cles: s.cles || [] })), cles: CLES.filter(c => k[c]) }); }
+    if (p === "/api/infos") { const k = conf(); return json({ diplomes: DIPLOMES.map(({ id, groupe, nom, complet, termes, type, sigle, famille }) => ({ id, groupe, nom, complet, termes, type, sigle, famille })), sources: sources.map(s => ({ id: s.id, nom: s.nom, active: active(s, k), cles: s.cles || [] })), cles: CLES.filter(c => k[c]) }); }
     if (p === "/api/lieux") return json(U.chercheLieux(g("q").slice(0, 60)));
     if (p === "/api/ici") { const a = +g("lat"), b = +g("lon"); return json(Number.isFinite(a) && Number.isFinite(b) ? U.plusProche(a, b) : null); }
     if (p === "/api/metiers") return json(U.suggereMetiers(g("q").slice(0, 60)));
@@ -47,4 +47,4 @@ const serveur = http.createServer(async (req, res) => {
   } catch (e) { console.log(e.message); res.headersSent ? res.end() : json({ erreur: e.message }, 500); }
 });
 serveur.on("error", e => { if (e.code === "EADDRINUSE") { console.log("Le site est déjà lancé, je l'ouvre."); ouvre(); setTimeout(() => process.exit(), 1500); } else throw e; });
-serveur.listen(PORT, "127.0.0.1", () => { console.log(`\n  Cerise est prête : ${URL_SITE}\n  Laisse cette fenêtre ouverte pendant que tu utilises le site.\n`); ouvre(); });
+serveur.listen(PORT, "127.0.0.1", () => { console.log(`\n  Rana est prêt : ${URL_SITE}\n  Laisse cette fenêtre ouverte pendant que tu utilises le site.\n`); ouvre(); });

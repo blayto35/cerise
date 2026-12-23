@@ -2,19 +2,19 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Cerise, mes offres d'emploi</title>
+<title>Rana, mes offres d'emploi</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ff9fc0">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="cerise.svg">
+<link rel="icon" href="rana.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght,SOFT@9..144,600,100&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="haut">
-  <a class="logo" href="./"><img src="cerise.svg" alt="" width="34" height="34">Cerise</a>
+  <a class="logo" href="./"><img src="rana.svg" alt="" width="32" height="32">Rana</a>
   <nav aria-label="Navigation principale">
     <button type="button" data-vue="chercher" aria-current="page">Chercher</button>
     <button type="button" data-vue="mesoffres">Mes offres <b id="nbFav" hidden></b></button>
@@ -23,13 +23,6 @@
 
 <main id="chercher">
   <section class="hero">
-    <svg class="dessin" viewBox="0 0 420 380" aria-hidden="true">
-      <defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4f7d"/><stop offset="1" stop-color="#c4094a"/></linearGradient></defs>
-      <path d="M262 22C206 78 150 128 128 214M262 22c14 74 34 116 44 170" fill="none" stroke="#5d7f35" stroke-width="10" stroke-linecap="round"/>
-      <path d="M262 24c36-34 98-32 134 2-32 44-96 46-134-2Z" fill="#7fa650"/><path d="M262 24c44 6 88 8 134 2-32 44-96 46-134-2Z" fill="#668d3b"/>
-      <circle cx="122" cy="276" r="86" fill="url(#r)"/><path d="M190 224a86 86 0 0 1-128 114 86 86 0 0 0 128-114Z" fill="#9c0439" opacity=".55"/><ellipse cx="90" cy="238" rx="24" ry="14" transform="rotate(-38 90 238)" fill="#ffc2d3"/><path d="M96 200q28 20 58-2" fill="none" stroke="#8f0334" stroke-width="7" stroke-linecap="round"/>
-      <circle cx="306" cy="256" r="78" fill="url(#r)"/><path d="M368 208a78 78 0 0 1-118 102 78 78 0 0 0 118-102Z" fill="#9c0439" opacity=".55"/><ellipse cx="277" cy="222" rx="21" ry="12" transform="rotate(-38 277 222)" fill="#ffc2d3"/><path d="M282 187q26 18 52-2" fill="none" stroke="#8f0334" stroke-width="7" stroke-linecap="round"/>
-    </svg>
     <h1>Trouve ton prochain travail</h1>
     <form id="form" autocomplete="off">
       <div class="barre">
@@ -62,6 +55,7 @@
         <label class="case"><input type="checkbox" id="fPartiel"> Temps partiel</label>
         <label class="case"><input type="checkbox" id="fTele"> Télétravail</label>
       </div>
+      <div class="fdip" id="filtreDip" role="group" aria-label="Filtrer par diplôme" hidden></div>
       <ul class="liste" id="liste"></ul>
       <div id="fin" class="fin"></div>
       <div class="ailleurs"><p>Même recherche sur <span id="liens"></span><button type="button" class="efface" id="btnAutres">Autres sites</button></p>

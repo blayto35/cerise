@@ -9,12 +9,14 @@ const SUIVI = ["À postuler", "Candidature envoyée", "Entretien prévu", "Accep
 const IDEES = [["Alternance BTS OL", "Opticien lunetier", { quoi: "BTS OL", contrats: ["Alternance"] }], ["Alternance BTS SAM", "Assistanat et gestion", { quoi: "BTS SAM", contrats: ["Alternance"] }], ["Alternance BTS COM", "Communication", { quoi: "BTS COM", contrats: ["Alternance"] }], ["Alternance bac pro lunetier", "Optique lunetterie", { quoi: "BAC PRO Optique", contrats: ["Alternance"] }], ["Opticienne", "Tous les contrats", { quoi: "opticienne" }], ["Vendeuse en CDI", "Boutiques et magasins", { quoi: "vendeuse", contrats: ["CDI"] }], ["Secrétaire médicale", "Cabinets et hôpitaux", { quoi: "secrétaire médicale" }], ["Toutes les offres", "Sans aucun filtre", {}]];
 const COEUR = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 20.500S3 15.200 3 8.900C3 6 5.200 4 7.600 4 9.500 4 11.100 5 12 6.700 12.900 5 14.500 4 16.400 4 18.800 4 21 6 21 8.900c0 6.300-9 11.600-9 11.600Z"/></svg>';
 
+// Les clés « cerise. » datent de l'ancien nom : les changer effacerait les offres gardées
 let infos = { diplomes: [], sources: [], cles: [] }, lieu = null, fav = lit("cerise.fav", {}), vues = new Set(lit("cerise.vues", []));
 let etat = null, num = 0; // recherche en cours
 
 /* ---------- Formulaire ---------- */
 $("#contrats").insertAdjacentHTML("beforeend", CONTRATS.map(c => `<label><input type="checkbox" value="${c}">${c}</label>`).join(""));
-$("#idees").innerHTML = IDEES.map(([a, b], i) => `<button type="button" data-i="${i}">${a}<span>${b}</span></button>`).join("");
+const idees = () => $("#idees").innerHTML = IDEES.map(([a, b, r], i) => { const p = r.contrats?.[0] === "Alternance" && infos.diplomes.find(d => d.nom === r.quoi); return `<button type="button" data-i="${i}">${p ? `<u class="dip plein f-${p.famille}"><i>${esc(p.type)}</i><b>${esc(p.sigle)}</b></u>Alternance` : a}<span>${b}</span></button>`; }).join("");
+idees();
 $("#idees").onclick = e => { const b = e.target.closest("button"); if (!b) return; const r = IDEES[b.dataset.i][2]; remplir({ rayon: $("#rayon").value, lieu, ...r }); lancer(); };
 const contrats = () => $$("#contrats input:checked").map(i => i.value);
 function choisirLieu(l) { lieu = l; $("#ou").value = l ? l.label : ""; $("#msgLieu").hidden = true; }
@@ -64,7 +66,7 @@ $("#contrats").onchange = $("#rayon").onchange = $("#jours").onchange = () => et
 function listeDip() {
   const q = norm($("#qDip").value).split(" ").filter(Boolean), l = infos.diplomes.filter(d => q.every(m => norm(`${d.nom} ${d.complet} ${d.groupe}`).includes(m))), g = {};
   l.forEach(d => (g[d.groupe] ||= []).push(d));
-  $("#listeDip").innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3><div class="dips">${ds.map(d => `<button type="button" data-d="${esc(d.id)}" aria-pressed="${$("#quoi").value === d.nom}">${esc(d.nom)}<span>${esc(d.complet)}</span></button>`).join("")}</div>`).join("")
+  $("#listeDip").innerHTML = Object.entries(g).map(([n, ds]) => `<h3>${esc(n)}</h3><div class="dips">${ds.map(d => `<button type="button" data-d="${esc(d.id)}" aria-pressed="${$("#quoi").value === d.nom}"><u class="dip plein f-${esc(d.famille)}"><i>${esc(d.type)}</i><b>${esc(d.sigle)}</b></u><span>${esc(d.complet)}</span></button>`).join("")}</div>`).join("")
     || `<p class="desc">Ce diplôme n'est pas dans la liste. Écris plutôt le métier visé dans « Métier ou diplôme ».</p>`;
 }
 $("#btnDip").onclick = () => { $("#qDip").value = ""; listeDip(); $("#dDip").showModal(); };
@@ -81,7 +83,7 @@ async function lancer() {
   const q = { quoi: $("#quoi").value.trim(), lieu, rayon: +$("#rayon").value, jours: +$("#jours").value, contrats: contrats(), diplome: "", tri: $("#tri").value === "date" ? "date" : "pert" };
   met("cerise.q", { ...q, tri: $("#tri").value });
   etat?.stop.abort();
-  etat = { n: ++num, q, stop: new AbortController(), offres: new Map(), montrees: [], src: {}, suites: null, charge: false, tours: 0, proches: false };
+  etat = { n: ++num, q, stop: new AbortController(), offres: new Map(), montrees: [], src: {}, suites: null, charge: false, tours: 0, proches: false, dip: "" };
   $("#lRayon").hidden = lieu?.type !== "ville"; // la distance n'a de sens qu'autour d'une ville
   $("#accueil").hidden = true; $("#resultats").hidden = false; $("#liste").innerHTML = "";
   liens(q); vue("chercher"); charger();
@@ -124,7 +126,7 @@ const TRIS = {
 };
 const jour = o => o.date ? Math.floor(Date.parse(o.date) / 2592e5) : 0;
 const coche = o => (!$("#fPartiel").checked || o.partiel) && (!$("#fTele").checked || o.teletravail);
-const passe = o => (o.pert > 1 || etat.proches) && coche(o), voisines = () => etat.proches ? 0 : [...etat.offres.values()].filter(o => o.pert < 2 && coche(o)).length;
+const visible = o => (o.pert > 1 || etat.proches) && coche(o), passe = o => visible(o) && (!etat.dip || !!o.dips?.includes(etat.dip)), voisines = () => etat.proches ? 0 : [...etat.offres.values()].filter(o => o.pert < 2 && coche(o)).length;
 function reste() { const d = new Set(etat.montrees); return [...etat.offres.values()].filter(o => !d.has(o) && passe(o)); }
 function montrer(n) { const l = reste().sort(TRIS[$("#tri").value]).slice(0, n); etat.montrees.push(...l); $("#liste").insertAdjacentHTML("beforeend", l.map(o => carte(o)).join("")); bilan(); }
 function refaire() { if (!etat) return; etat.montrees = []; $("#liste").innerHTML = ""; montrer(24); if (etat.montrees.length < 12) charger(); }
@@ -135,17 +137,26 @@ const nb = n => n.toLocaleString("fr-FR");
 function bilan() {
   const s = etat, dispo = [...s.offres.values()].filter(passe).length, attend = Object.values(s.src).some(x => x.attente), encore = Object.keys(s.suites || {}).length > 0, d = infos.diplomes.find(x => x.id === s.q.diplome);
   $("#compte").textContent = s.panne ? "Le site ne répond plus" : !dispo && s.charge ? "Je cherche…" : !dispo ? "Aucune offre" : `${nb(dispo)} offre${dispo > 1 ? "s" : ""}${encore ? " pour l'instant" : ""}`;
-  $("#sousCompte").textContent = [s.q.quoi || (d && d.complet) || "Tous les métiers", s.q.lieu ? s.q.lieu.nom + (s.q.lieu.type === "ville" && s.q.rayon ? ` et ${s.q.rayon} km autour` : "") : "toute la France", s.q.contrats.join(", ")].filter(Boolean).join(" · ") + (window.CERISE?.date && !s.charge ? ` · mis à jour ${maj()}` : "");
+  $("#sousCompte").textContent = [s.q.quoi || (d && d.complet) || "Tous les métiers", s.q.lieu ? s.q.lieu.nom + (s.q.lieu.type === "ville" && s.q.rayon ? ` et ${s.q.rayon} km autour` : "") : "toute la France", s.q.contrats.join(", ")].filter(Boolean).join(" · ") + (window.RANA?.date && !s.charge ? ` · mis à jour ${maj()}` : "");
   const lus = infos.sources.filter(x => s.src[x.id]); $("#nbSites").textContent = `${lus.length} sites consultés`;
   $("#etats").innerHTML = lus.map(x => { const y = s.src[x.id]; return `<span class="${y.err ? "ko" : ""}">${esc(x.nom)} <b>${y.err ? "indisponible" : y.attente && !y.n ? "…" : nb(y.n)}</b></span>`; }).join("");
+  filtreDip();
   const v = voisines(), bv = v ? `<button type="button" id="proches">Voir aussi ${nb(v)} offre${v > 1 ? "s" : ""} de métiers proches</button>` : "";
   const f = $("#fin");
-  if (s.panne) f.innerHTML = window.CERISE ? "<p>Vérifie ta connexion internet, puis relance la recherche.</p>" : "<p>Vérifie que la fenêtre noire « Cerise » est toujours ouverte, puis relance la recherche.</p>";
+  if (s.panne) f.innerHTML = window.RANA ? "<p>Vérifie ta connexion internet, puis relance la recherche.</p>" : "<p>Vérifie que la fenêtre noire « Rana » est toujours ouverte, puis relance la recherche.</p>";
   else if (s.charge) f.textContent = attend && !dispo ? "Les sites répondent un par un…" : "D'autres offres arrivent…";
   else if (!dispo && !encore) { f.innerHTML = bv; $("#liste").innerHTML = `<li class="vide"><h3>Rien pour cette recherche</h3><p>${s.q.lieu && s.q.lieu.type === "ville" && s.q.rayon < 50 ? "Augmente la distance à 50 km, " : ""}retire un filtre, ou essaie un mot plus simple. Tu peux aussi ouvrir la même recherche sur Indeed et LinkedIn juste en dessous.</p></li>`; }
   else if (reste().length || encore) f.innerHTML = '<button type="button" id="plus">Voir plus d\'offres</button> ' + bv;
   else f.innerHTML = "<p>Tu as tout vu pour cette recherche.</p>" + bv;
 }
+// Pastilles au-dessus des résultats : combien d'offres d'alternance pour chaque diplôme
+function filtreDip() {
+  const s = etat, n = {}; if (!s.q.diplome) for (const o of s.offres.values()) if (visible(o)) for (const d of o.dips || []) n[d] = (n[d] || 0) + 1;
+  const l = Object.keys(n).sort((a, b) => n[b] - n[a]), z = $("#filtreDip"); z.hidden = l.length < 2 && !s.dip; if (z.hidden) return;
+  const ouvert = z.dataset.tout === "1", montre = ouvert ? l : l.slice(0, 8); if (s.dip && !montre.includes(s.dip)) montre.push(s.dip);
+  z.innerHTML = `<span>Alternance, par diplôme</span>${montre.map(d => pastille(d, true, n[d] || 0)).join("")}${l.length > 8 ? `<button type="button" class="efface" data-tout>${ouvert ? "Moins" : `${l.length - 8} autres`}</button>` : ""}`;
+}
+$("#filtreDip").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.tout !== undefined) { $("#filtreDip").dataset.tout = $("#filtreDip").dataset.tout === "1" ? "" : "1"; return filtreDip(); } etat.dip = etat.dip === b.dataset.dip ? "" : b.dataset.dip; refaire(); };
 $("#fin").onclick = e => { if (e.target.id === "plus") suite(); if (e.target.id === "proches") { etat.proches = true; $("#liste .vide")?.remove(); montrer(24); } };
 function suite() { if (!etat || etat.charge || $("#chercher").hidden) return; if (reste().length) montrer(24); if (reste().length < 24) charger(); }
 const guette = new IntersectionObserver(e => e[0].isIntersecting && etat?.montrees.length && suite(), { rootMargin: "700px" }); guette.observe($("#fin"));
@@ -153,9 +164,22 @@ const guette = new IntersectionObserver(e => e[0].isIntersecting && etat?.montre
 /* ---------- Cartes ---------- */
 function quand(d) { if (!d) return ""; const a = new Date(d), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); const j = Math.round((b - a) / 864e5); return j <= 0 ? "Aujourd'hui" : j === 1 ? "Hier" : j < 31 ? `Il y a ${j} jours` : `Il y a ${Math.round(j / 30)} mois`; }
 const lien = u => /^https?:\/\//.test(u) ? esc(u) : "#";
+// Pastille d'un diplôme : type + sigle, couleur de sa famille. Pleine si l'annonce le demande, claire s'il est déduit du métier.
+function pastille(id, plein, n) {
+  const d = infos.diplomes.find(x => x.id === id); if (!d) return "";
+  const c = `<i>${esc(d.type)}</i><b>${esc(d.sigle)}</b>`, k = `dip f-${esc(d.famille)} ${plein ? "plein" : ""}`;
+  return n === undefined ? `<button type="button" class="${k}" data-a="dip" data-dip="${esc(id)}" title="${esc(d.complet)}. Voir toutes les alternances pour ce diplôme.">${c}</button>` : `<button type="button" class="${k}" data-dip="${esc(id)}" aria-pressed="${etat.dip === id}" title="${esc(d.complet)}">${c}<em>${nb(n)}</em></button>`;
+}
+const NIV = { CAP: "un CAP", BTS: "un BTS", "BAC PRO": "un bac pro", BUT: "un BUT", LICENCE: "une licence ou un bachelor", MASTER: "un master", "TITRE PRO": "un titre pro" };
+function diplome(o) {
+  if (o.contrat !== "Alternance" || !o.dips) return "";
+  const niv = o.dipType && NIV[o.dipType];
+  if (!o.dips.length) return `<p class="dipl vide-d">${niv ? `L'annonce demande ${niv}` : "Diplôme non précisé"}</p>`;
+  return `<div class="dipl"><span>${o.dipSur ? "Diplôme demandé" : niv ? `Demande ${niv}, correspond à` : "Correspond à"}</span>${o.dips.map(d => pastille(d, o.dipSur)).join("")}</div>`;
+}
 function tags(o) {
   const d = infos.diplomes.find(x => x.id === etat?.q.diplome);
-  return `<div class="tags">${o.contrat ? `<span class="tag c">${esc(o.contrat)}</span>` : o.contratInconnu ? '<span class="tag">Contrat à vérifier</span>' : ""}${o.pert === 1 ? '<span class="tag">Métier proche</span>' : ""}${o.mention && d ? `<span class="tag m">Cite ${esc(d.nom)}</span>` : ""}${o.partiel ? '<span class="tag">Temps partiel</span>' : ""}${o.teletravail ? '<span class="tag">Télétravail</span>' : ""}${o.salaire ? `<span class="tag">${esc(o.salaire.slice(0, 60))}</span>` : ""}${(o.diplomes || []).slice(0, 2).map(x => `<span class="tag">${esc(x.slice(0, 50))}</span>`).join("")}</div>`;
+  return `${diplome(o)}<div class="tags">${o.contrat ? `<span class="tag c">${esc(o.contrat)}</span>` : o.contratInconnu ? '<span class="tag">Contrat à vérifier</span>' : ""}${o.pert === 1 ? '<span class="tag">Métier proche</span>' : ""}${o.mention && d && !o.dips ? `<span class="tag m">Cite ${esc(d.nom)}</span>` : ""}${o.partiel ? '<span class="tag">Temps partiel</span>' : ""}${o.teletravail ? '<span class="tag">Télétravail</span>' : ""}${o.salaire ? `<span class="tag">${esc(o.salaire.slice(0, 60))}</span>` : ""}${(o.dips?.length ? [] : o.diplomes || []).slice(0, 2).map(x => `<span class="tag">${esc(x.slice(0, 50))}</span>`).join("")}</div>`;
 }
 const lieuDe = o => [o.ville || o.zone, o.km > 0 ? `à ${o.km} km` : ""].filter(Boolean).join(", ");
 const origine = o => esc(o.source) + (o.via ? ` via ${esc(o.via)}` : "") + (o.aussi ? `, aussi sur ${Object.keys(o.aussi).map(esc).join(", ")}` : "");
@@ -175,9 +199,11 @@ function basculer(id) {
 function sauve() { met("cerise.fav", fav); const n = Object.keys(fav).length; $("#nbFav").textContent = n; $("#nbFav").hidden = !n; }
 function clic(e) {
   const b = e.target.closest("[data-a]"), id = e.target.closest("[data-id]")?.dataset.id; if (!b || !id) return;
-  if (b.dataset.a === "coeur") basculer(id); else if (b.dataset.a === "lire") lire(id);
+  if (b.dataset.a === "coeur") basculer(id); else if (b.dataset.a === "dip") chercheDip(b.dataset.dip); else if (b.dataset.a === "lire") lire(id);
 }
 $("#liste").onclick = $("#listeFav").onclick = clic; $("#liste").onauxclick = clic;
+function chercheDip(d) { $("#dOffre").close(); remplir({ quoi: d, contrats: ["Alternance"], lieu, rayon: $("#rayon").value, jours: +$("#jours").value }); lancer(); scrollTo(0, 0); }
+$("#dOffre").addEventListener("click", e => { const b = e.target.closest('[data-a="dip"]'); if (b) chercheDip(b.dataset.dip); });
 async function lire(id) {
   const o = trouve(id), d = $("#dOffre"); if (!o) return; vu(id);
   const court = o.desc.length < 500;
@@ -213,7 +239,7 @@ function liens(q) {
 
 $("#btnAutres").onclick = () => $("#dAutres").showModal();
 
-const maj = () => { const d = new Date(CERISE.date); return `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`; };
+const maj = () => { const d = new Date(RANA.date); return `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`; };
 
 /* ---------- Sources et clés ---------- */
 const AIDE = {
@@ -225,7 +251,7 @@ const AIDE = {
 };
 function pageSources() {
   const libres = infos.sources.filter(s => !s.cles.length), cles = Object.keys(AIDE).map(id => infos.sources.find(s => s.id === id)).filter(Boolean);
-  $("#contenuSrc").innerHTML = `${window.CERISE ? `<p class="desc">${nb(CERISE.total)} offres ramassées ${maj()}. Un robot les renouvelle deux fois par jour.</p>` : "<h3>Déjà actives</h3>"}${libres.map(s => `<div class="src"><b>${esc(s.nom)}</b><span class="on">${s.n ? nb(s.n) + " offres" : "Active"}</span></div>`).join("")}
+  $("#contenuSrc").innerHTML = `${window.RANA ? `<p class="desc">${nb(RANA.total)} offres ramassées ${maj()}. Un robot les renouvelle deux fois par jour.</p>` : "<h3>Déjà actives</h3>"}${libres.map(s => `<div class="src"><b>${esc(s.nom)}</b><span class="on">${s.n ? nb(s.n) + " offres" : "Active"}</span></div>`).join("")}
     ${cles.length ? "<h3>À ajouter avec une clé gratuite</h3>" : ""}<p ${cles.length ? "" : "hidden"}>Facultatif. Crée un compte sur le site indiqué, copie la clé et colle-la ici une seule fois.</p>${cles.map(s => { const [t, u, c] = AIDE[s.id]; return `<div class="src"><b>${esc(s.nom)}</b>${s.active ? '<span class="on">Active</span>' : "<span>Sans clé</span>"}<p>${t} <a href="${u}" target="_blank" rel="noopener noreferrer">Obtenir la clé</a></p><form data-s="${s.id}">${Object.entries(c).map(([k, n]) => `<label for="k${k}">${n}</label><input id="k${k}" name="${k}" type="password" autocomplete="off" placeholder="${infos.cles.includes(k) ? "Enregistrée" : "Colle la clé ici"}">`).join("")}<button class="second">Enregistrer</button> ${s.active ? '<button class="efface" type="button" data-eff>Supprimer la clé</button>' : ""}</form></div>`; }).join("")}`;
 }
 async function envoieCles(f, eff) {
@@ -241,5 +267,5 @@ $$("dialog").forEach(d => d.onclick = e => { if (e.target === d || e.target.clos
 let tt; function toast(t) { const x = $("#toast"); x.textContent = t; x.hidden = false; clearTimeout(tt); tt = setTimeout(() => x.hidden = true, 2600); }
 
 sauve();
-api("/api/infos").then(i => { infos = i; const q = lit("cerise.q", null); if (q) { remplir(q); lancer(); } });
+api("/api/infos").then(i => { infos = i; idees(); const q = lit("cerise.q", null); if (q) { remplir(q); lancer(); } });
 }
