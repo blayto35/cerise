@@ -87,14 +87,22 @@ async function helloWork(base, minutes) {
   b.reprises = 0; for (const o of reprises) if (!offres.has(o.id) && !ecoles.has(o.id)) { offres.set(o.id, o); b.reprises++; }
   b.s = Math.round((Date.now() - debut) / 1000); b.pages35 = pagesHW.size; b.resteALire = [...pagesHW.values()].filter(v => !v[0]).length; b.pause = pause;
 }
+// Directemploi refuse certains passages : ses dernières offres connues (directemploi.json) restent alors en ligne, 4 jours au plus.
+// S'il a tout donné, sa nouvelle liste remplace l'ancienne.
+function reprend(sid, avant) {
+  const b = bilan[sid], ici = Date.now(); for (const o of offres.values()) if (o.sid === sid) o.vu = ici;
+  b.reprises = 0; if (!b.ko) return;
+  for (const o of avant || []) if (ici - o.vu < GARDE && !offres.has(o.id) && !ecoles.has(o.id)) { offres.set(o.id, o); b.reprises++; }
+}
 // Directemploi : 750 offres au plus par liste, donc une liste par contrat et par secteur pour couvrir toute l'Ille-et-Vilaine
 async function directEmploi(deps) {
+  const avant = await publie("directemploi.json");
   const secteurs = new Set(["26-sante-paramedical-biologie-pharmacie", "22-production-mecanique-maintenance", "6-commercial-vente", "16-commerces-et-grande-distribution"]), faits = new Set();
   const liste = (chemin, max) => async () => { for (let p = 1; p <= max; p++) { const r = await S.directemploi.page(chemin, p, secteurs); ajoute("directemploi", r.offres); if (!r.plus) break; await dort(250); } };
   await file("directemploi", ["", "cdi-", "cdd-", "interim-", "alternance-", "stage-", "freelance-"].map(c => liste(c + "ille-et-vilaine-metiers-secteurs", ESSAI ? 2 : 50)));
   for (;;) { const l = [...secteurs].filter(x => !faits.has(x)); if (!l.length || ESSAI && faits.size) break; l.forEach(x => faits.add(x)); await file("directemploi", l.map(x => liste("ille-et-vilaine-metiers-" + x, ESSAI ? 1 : 50))); }
   await file("directemploi", deps.filter(d => d !== "35").map(d => liste(S.hellowork.lieu({ type: "dep", code: d }).replace(/^departement_|-[^-]*$/g, "") + "-metiers-secteurs", 5)));
-  bilan.directemploi.secteurs = faits.size;
+  bilan.directemploi.secteurs = faits.size; reprend("directemploi", avant);
 }
 (async () => {
   const deps = U.departements.map(d => d.code).slice(0, ESSAI ? 3 : 999), codes = [...new Set(DIPLOMES.flatMap(d => d.rome))].slice(0, ESSAI ? 3 : 999);
@@ -159,6 +167,7 @@ async function directEmploi(deps) {
   for (const [k, v] of Object.entries(parDep)) ecrit(`d/${k}.json`, v);
   for (const [k, v] of Object.entries(parCode)) ecrit(`r/${k}.json`, v);
   ecrit("index.json", { date: new Date().toISOString(), total: l.length, deps: Object.keys(parDep).sort((a, b) => parDep[b].length - parDep[a].length), codes: Object.keys(parCode), diplomes: DIPLOMES, sources: Object.keys(src).map(id => ({ id, nom: S[id].nom, n: src[id] })) });
+  ecrit("directemploi.json", l.filter(o => o.sid === "directemploi"));
   ecrit("hellowork.json", Object.fromEntries(pagesHW));
   for (const f of fs.readdirSync("public")) fs.copyFileSync("public/" + f, path.join(SORTIE, f));
   for (const f of fs.readdirSync("data")) fs.copyFileSync("data/" + f, path.join(SORTIE, "data", f));
