@@ -1,5 +1,6 @@
 // Construit la version en ligne dans site/ : ramasse les offres puis les range par département et par métier.
 // Essai rapide : ESSAI=1 node collecte.js
+process.env.SANS_CACHE = "1"; // chaque page n'est lue qu'une fois
 const fs = require("fs"), path = require("path");
 const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, ftPage } = require("./lib/sources"), estEcole = require("./lib/ecoles");
 const ESSAI = !!process.env.ESSAI, SORTIE = path.join(__dirname, "site"), debut = Date.now();
@@ -7,7 +8,8 @@ const S = Object.fromEntries(sources.map(s => [s.id, s])), offres = new Map(), e
 const vide = { quoi: "", rayon: 20, jours: 0, tri: "date", contrats: [], diplome: null, lieu: null, rome: [] };
 
 function ajoute(sid, liste, code) {
-  for (const o of liste) {
+  // La copie détache les textes de la page d'où ils viennent : sans elle, chaque offre garde toute sa page en mémoire
+  for (const o of JSON.parse(JSON.stringify(liste))) {
     if (!o.titre || !/^https?:\/\//.test(o.url || "")) continue;
     if (ecoles.has(o.id)) continue;
     const d = offres.get(o.id);
@@ -63,7 +65,7 @@ const ftTout = (s, max) => async () => { for (let o = 0; o <= max; o += 150) { c
 
   const l = [...offres.values()].sort((a, b) => (b.date || "").localeCompare(a.date || "")), parDep = {}, parCode = {}, src = {};
   for (const o of l) { (parDep[o.dep && U.parDep.has(o.dep) ? o.dep : "00"] ||= []).push(o); for (const c of o.r) (parCode[c] ||= []).push(o); src[o.sid] = (src[o.sid] || 0) + 1; }
-  console.log(`${l.length} offres en ${Math.round((Date.now() - debut) / 1000)} s, ${ecoles.size} annonces d'écoles écartées`, src, bilan);
+  console.log(`${l.length} offres en ${Math.round((Date.now() - debut) / 1000)} s, ${ecoles.size} annonces d'écoles écartées, ${Math.round(process.memoryUsage().rss / 1e6)} Mo de mémoire`, src, bilan);
   // Mieux vaut garder la version précédente en ligne que publier un site presque vide
   if (!ESSAI && (l.length < 20000 || !src.francetravail)) { console.error("Collecte trop faible : rien n'est publié."); process.exit(1); }
 
