@@ -42,19 +42,46 @@ const parPages = (sid, q, max, code) => async () => { let c = null; for (let p =
 const ftTout = (s, max) => async () => { for (let o = 0; o <= max; o += 150) { const r = await ftPage(vide, s, o); ajoute("francetravail", r.offres, s.code); if (o + 150 >= r.total || !r.offres.length) break; } };
 
 // HelloWork limite le nombre de pages par minute : une page à la fois, avec une pause, et on s'arrête s'il insiste.
-// Les pages d'Ille-et-Vilaine d'abord (en suivant leurs liens « métier + ville »), le reste de la France dans le temps restant.
-async function helloWork(pages35, ailleurs, minutes) {
-  const S35 = /-35(\d{3})?\.html$/, vus = new Set(pages35), aLire = [...vus], fin = Date.now() + minutes * 6e4, b = bilan.hellowork = { ok: 0, ko: 0 }, dort = ms => new Promise(f => setTimeout(f, ms));
-  let refus = 0, france = false, pause = 700;
-  for (let i = 0; Date.now() < fin; i++) {
-    if (i >= aLire.length) { if (france) break; france = true; b.pages35 = b.ok; aLire.push(...ailleurs.filter(x => !vus.has(x))); if (i >= aLire.length) break; }
-    const liens = new Set();
-    try { ajoute("hellowork", await S.hellowork.page(aLire[i], france ? null : liens)); b.ok++; refus = 0; }
-    catch (e) { b.ko++; b.err = e.message; if (e.status === 429 || e.status === 403) { if (e.status === 403 || ++refus > 4) { console.log("! hellowork refuse, on s'arrête là."); break; } pause = Math.min(pause + 400, 2500); i--; await dort(6e4); } }
-    if (!france) for (const l of liens) if (S35.test(l) && !vus.has(l)) { vus.add(l); aLire.push(l); }
+// Trop de pages pour un seul passage : le site publié garde la mémoire des pages lues (hellowork.json) et des offres vues.
+// Chaque passage lit d'abord les pages jamais lues, puis relit les plus anciennes et les plus riches.
+const EN_LIGNE = "https://blayto35.github.io/cerise/", GARDE = 4 * 864e5, dort = ms => new Promise(f => setTimeout(f, ms));
+const pagesHW = new Map(); // page -> [lue le (ms, 0 = jamais), nombre d'offres nouvelles]
+async function publie(f) {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(EN_LIGNE + f + "?t=" + Date.now(), { signal: AbortSignal.timeout(60000) }); if (r.status === 404) return null; if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+    catch (e) { if (i >= 3) { console.log("! mémoire illisible :", f, e.message); return null; } await dort(5000); }
+  }
+}
+async function helloWork(base, minutes) {
+  const S35 = /-35(\d{3})?\.html$/, fin = Date.now() + minutes * 6e4, b = bilan.hellowork = { ok: 0, ko: 0 }, connues = new Set();
+  const [etat, avant, index] = await Promise.all([publie("hellowork.json"), publie("d/35.json"), publie("index.json")]), jour = Date.parse(index?.date) || 0;
+  const reprises = (avant || []).filter(o => o.sid === "hellowork").map(o => ({ ...o, vu: o.vu || jour })).filter(o => Date.now() - o.vu < GARDE); reprises.forEach(o => connues.add(o.id));
+  for (const [p, v] of Object.entries(etat || {})) pagesHW.set(p, v);
+  for (const p of base) if (!pagesHW.has(p)) pagesHW.set(p, [0, 0]);
+  const faites = new Set(), note = p => { const [t, n] = pagesHW.get(p); return t ? (Date.now() - t) * (1 + n) : Infinity; };
+  let refus = 0, pause = 700, file = [...base];
+  b.jamais = [...pagesHW.values()].filter(v => !v[0]).length;
+  while (Date.now() < fin) {
+    if (!file.length) { // les jamais lues au hasard, sinon les plus utiles à relire
+      const reste = [...pagesHW.keys()].filter(p => !faites.has(p)), neuves = reste.filter(p => !pagesHW.get(p)[0]);
+      file = neuves.length ? neuves.map(p => [Math.random(), p]).sort((x, y) => x[0] - y[0]).slice(0, 200).map(x => x[1]) : reste.map(p => [note(p), p]).sort((x, y) => y[0] - x[0]).slice(0, 200).map(x => x[1]);
+      if (!file.length) break;
+    }
+    const p = file.shift(); if (faites.has(p)) continue; const liens = new Set();
+    try {
+      const l = await S.hellowork.page(p, liens); ajoute("hellowork", l); b.ok++; refus = 0; faites.add(p); let n = 0;
+      for (const o of l) { if (!connues.has(o.id)) { connues.add(o.id); n++; } const g = offres.get(o.id); if (g) g.vu = Date.now(); }
+      pagesHW.set(p, [Date.now(), n]);
+      for (const x of liens) if (S35.test(x) && !pagesHW.has(x)) pagesHW.set(x, [0, 0]);
+    } catch (e) {
+      b.ko++; b.err = e.message;
+      if (e.status === 429 || e.status === 403) { if (e.status === 403 || ++refus > 4) { console.log("! hellowork refuse, on s'arrête là."); break; } pause = Math.min(pause + 400, 2500); file.unshift(p); await dort(6e4); } else faites.add(p);
+    }
     await dort(pause);
   }
-  b.s = Math.round((Date.now() - debut) / 1000); b.connues35 = vus.size; b.pause = pause;
+  // Les offres vues lors des passages précédents restent quelques jours, le temps de revenir sur leur page
+  b.reprises = 0; for (const o of reprises) if (!offres.has(o.id) && !ecoles.has(o.id)) { offres.set(o.id, o); b.reprises++; }
+  b.s = Math.round((Date.now() - debut) / 1000); b.pages35 = pagesHW.size; b.resteALire = [...pagesHW.values()].filter(v => !v[0]).length; b.pause = pause;
 }
 (async () => {
   const deps = U.departements.map(d => d.code).slice(0, ESSAI ? 3 : 999), codes = [...new Set(DIPLOMES.flatMap(d => d.rome))].slice(0, ESSAI ? 3 : 999);
@@ -68,10 +95,9 @@ async function helloWork(pages35, ailleurs, minutes) {
     .slice(0, ESSAI ? 2 : 99).map(v => ({ type: "ville", ...U.trouveVille(v, "35") }));
   const larges = ["vendeur", "opticien", "commercial", "assistant", "secrétaire", "comptable", "communication", "marketing", "ressources humaines", "infirmier", "aide-soignant", "aide à domicile", "auxiliaire de vie", "petite enfance", "éducateur", "professeur", "animateur", "esthéticienne", "coiffeur", "pharmacie", "agent d'entretien", "hôte de caisse", "employé de rayon", "préparateur de commandes", "cariste", "chauffeur", "livreur", "logistique", "opérateur de production", "agroalimentaire", "boucher", "boulanger", "mécanicien", "maintenance", "électricien", "plombier", "maçon", "menuisier", "peintre", "soudeur", "conducteur de travaux", "technicien", "ingénieur", "développeur", "informatique", "banque", "assurance", "immobilier", "juriste", "accueil", "téléconseiller", "chargé de clientèle", "responsable", "chef de projet", "acheteur", "qualité", "laboratoire", "sécurité", "jardinier", "agricole"].slice(0, ESSAI ? 2 : 99);
   const pres = (sid, p1, p2, alternance) => [...larges.flatMap(quoi => [parPages(sid, { quoi, lieu: bourgs[0] }, p1), parPages(sid, { quoi, lieu: bourgs[1] }, 1)]), ...bourgs.flatMap(lieu => [parPages(sid, { lieu }, p2), ...(alternance ? [parPages(sid, { lieu, ...alt }, p2)] : [])])];
-  const metiersHW = (await S.hellowork.metiers().catch(() => [])).slice(0, ESSAI ? 3 : 999), lieuxHW = [...villes, ...deps.map(code => ({ type: "dep", code }))].map(S.hellowork.lieu);
+  const metiersHW = (await S.hellowork.metiers().catch(() => [])).slice(0, ESSAI ? 3 : 999);
   await Promise.all([
-    helloWork([S.hellowork.lieu(d35), ...bourgs.map(S.hellowork.lieu), ...metiersHW.map(m => `metier_${m}-departement_ille-et-vilaine-35`)].flatMap(x => [`emploi/${x}.html`, `alternance/${x}.html`]),
-      [...lieuxHW, ...metiersHW.map(m => "metier_" + m)].flatMap(x => [`emploi/${x}.html`, `alternance/${x}.html`]), ESSAI ? 0.4 : 28),
+    helloWork([S.hellowork.lieu(d35), ...bourgs.map(S.hellowork.lieu), ...metiersHW.map(m => `metier_${m}-departement_ille-et-vilaine-35`)].flatMap(x => [`emploi/${x}.html`, `alternance/${x}.html`]), +process.env.MINUTES_HW || (ESSAI ? 0.4 : 42)),
     file("enseignes", [parPages("enseignes", {}, 1)], 1),
     file("smartrecruiters", [...new Set([...termes, ...larges, ...villes.map(v => v.nom), ...bourgs.map(v => v.nom)])].map(quoi => parPages("smartrecruiters", { quoi }, 1))),
     file("mistertemp", [parPages("mistertemp", { lieu: bourgs[0], rayon: 50 }, 10), parPages("mistertemp", {}, ESSAI ? 2 : 320)], 2),
@@ -109,6 +135,7 @@ async function helloWork(pages35, ailleurs, minutes) {
   for (const [k, v] of Object.entries(parDep)) ecrit(`d/${k}.json`, v);
   for (const [k, v] of Object.entries(parCode)) ecrit(`r/${k}.json`, v);
   ecrit("index.json", { date: new Date().toISOString(), total: l.length, deps: Object.keys(parDep).sort((a, b) => parDep[b].length - parDep[a].length), codes: Object.keys(parCode), diplomes: DIPLOMES, sources: Object.keys(src).map(id => ({ id, nom: S[id].nom, n: src[id] })) });
+  ecrit("hellowork.json", Object.fromEntries(pagesHW));
   for (const f of fs.readdirSync("public")) fs.copyFileSync("public/" + f, path.join(SORTIE, f));
   for (const f of fs.readdirSync("data")) fs.copyFileSync("data/" + f, path.join(SORTIE, "data", f));
   for (const f of ["util.js", "moteur.js"]) fs.copyFileSync("lib/" + f, path.join(SORTIE, f));
