@@ -32,7 +32,9 @@ const manque = s => [...String(s ?? "").normalize("NFC").replace(/\s+/g, "")].so
 const larg = (s, f, t) => { let n = 0; for (const c of s) n += F[f].l(F[f].carte.get(c.codePointAt(0)) || 0); return n * t / 1000; };
 function lignes(s, f, t, w) {
   const out = []; let l = "";
-  for (let m of net(s, f).trim().split(" ")) {
+  const mots = []; // la ponctuation double et les guillemets ne passent jamais seuls à la ligne
+  for (const m of net(s, f).trim().split(" ")) if (mots.length && (/^[:;!?»]/.test(m) || /«$/.test(mots.at(-1)))) mots[mots.length - 1] += " " + m; else mots.push(m);
+  for (let m of mots) {
     while (larg(m, f, t) > w && m.length > 1) { // mot plus large que la colonne (adresse mail…) : on le coupe
       if (l) { out.push(l); l = ""; }
       let n = m.length - 1; while (n > 1 && larg(m.slice(0, n), f, t) > w) n--;
@@ -156,10 +158,42 @@ function cote(D, d, c, titre, encre, a, pastilles) {
   if (d.langues.length) { titre(c, "langues", 13); for (const x of d.langues) { D.para(c, langue(x), ["r", 9.9, encre, 1.38]); D.vide(c, 2.4); } D.flou = false; }
   if (d.interets) { titre(c, "interets", 13); D.para(c, d.interets, ["r", 9.9, encre, 1.45]); D.flou = false; }
 }
+/* ---------- Lettre : mêmes modèles, sans photo ---------- */
+function corpsLettre(D, d, c, n, g, a) { // n : police du texte, g : police grasse
+  const q = { ...c, x: c.x + c.w * .54, w: c.w * .46 }, bloc = (k, f) => { D.flou = !!d.ex[k]; f(); D.flou = false; };
+  bloc("dest", () => d.dest.forEach((l, i) => D.para(q, l, [i ? n : g, 10.2, ENCRE, 1.42]))); D.vide(q, 12); D.para(q, d.date, [n, 10.2, DOUX]);
+  Object.assign(c, { p: q.p, y: q.y }); D.vide(c, 24); D.para(c, "Objet : " + d.objet, [g, 10.8, a, 1.4]); D.vide(c, 16); D.para(c, d.salut, [n, 10.6, ENCRE, 1.55]);
+  for (const [k, t] of d.paras) { D.vide(c, 9); bloc(k, () => D.para(c, t, [n, 10.6, ENCRE, 1.55])); }
+  D.vide(c, 9); D.para(c, d.poli, [n, 10.6, ENCRE, 1.55]); D.vide(c, 22); D.place(c, 20 * D.e); D.para(Object.assign(c, { x: q.x, w: q.w }), d.nom, [g, 11, ENCRE, 1.4]);
+}
+const seulContact = d => ({ contact: d.contact, comps: [], langues: [], interets: "", ex: d.ex });
+const LETTRES = {
+  clair(D, d, a) {
+    const M = 56, c = D.col(M, L - 2 * M, 50); D.para(c, d.nom, ["b", nomAjuste(d, "b", 25, c.w), ENCRE, 1.15]); D.vide(c, 3); D.para(c, d.titre, ["b", 12, a, 1.35]); D.vide(c, 5);
+    D.flou = !!d.ex.contact; D.para(c, d.contact.map(x => x[1]).join("   |   "), ["r", 9.6, ENCRE]); D.flou = false; D.vide(c, 12); D.r(c.p, M, c.y, c.w, .7, TRAIT); D.vide(c, 26); corpsLettre(D, d, c, "r", "b", a);
+  },
+  colonne(D, d, a) {
+    const g = 168, c = D.col(g + 30, L - g - 30 - 42, 50); D.para(c, d.nom, ["b", nomAjuste(d, "b", 25, c.w), ENCRE, 1.15]); D.vide(c, 3); D.para(c, d.titre, ["b", 12, a, 1.35]); D.vide(c, 30); corpsLettre(D, d, c, "r", "b", a);
+    cote(D, seulContact(d), D.col(26, g - 44, 36), (c, k, h) => { D.vide(c, h); D.flou = !!d.ex[k]; D.para(c, NOMS[k], ["b", 13, a, 1.3]); D.vide(c, 5); }, ENCRE, a); D.fond = () => [{ k: "r", x: 0, y: 0, w: g, h: H, c: melange(a, .09), r: 0 }];
+  },
+  bandeau(D, d, a) {
+    const M = 52, c = D.col(M, L - 2 * M, 30); D.para(c, d.nom, ["b", nomAjuste(d, "b", 27, c.w), "#ffffff", 1.15]); D.vide(c, 3); D.para(c, d.titre, ["b", 12.5, "#ffffff", 1.35]); D.vide(c, 6);
+    D.flou = !!d.ex.contact; D.para(c, d.contact.map(x => x[1]).join("   |   "), ["r", 9.6, "#ffffff"]); D.flou = false; const h = c.y + 20; D.fond = p => p ? [] : [{ k: "r", x: 0, y: 0, w: L, h, c: a, r: 0 }]; c.y = h + 30; corpsLettre(D, d, c, "r", "b", a);
+  },
+  classique(D, d, a) {
+    const M = 64, c = D.col(M, L - 2 * M, 50); D.para(c, d.nom, ["s", nomAjuste(d, "s", 26, c.w), ENCRE, 1.15], "c"); D.vide(c, 4); D.para(c, d.titre, ["g", 12, a, 1.35], "c"); D.vide(c, 5);
+    D.flou = !!d.ex.contact; D.para(c, d.contact.map(x => x[1]).join("  ·  "), ["s", 9.8, ENCRE], "c"); D.flou = false; D.vide(c, 12); D.r(c.p, M, c.y, c.w, .8, a); D.vide(c, 26); corpsLettre(D, d, c, "s", "g", a);
+  },
+  contraste(D, d, a) {
+    const g = 166, x0 = L - g, M = 44, c = D.col(M, x0 - M - 30, 46), mots = [d.prenom, d.nomSeul].filter(Boolean), t = Math.min(...mots.map(m => nomAjuste({ nom: m }, "d", 36 / D.e, c.w / D.e)));
+    for (const m of mots) D.para(c, m, ["d", t, a, 1]); D.vide(c, 8); D.para(c, d.titre, ["b", 12, ENCRE, 1.35]); D.vide(c, 28); corpsLettre(D, d, c, "r", "b", a);
+    cote(D, seulContact(d), D.col(x0 + 22, g - 42, 30), (c, k, v) => { D.vide(c, v); D.flou = !!d.ex[k]; D.para(c, NOMS[k], ["d", 14, "#ffffff", 1.25]); D.vide(c, 5); }, "#ffffff", "#ffffff"); D.fond = () => [{ k: "r", x: x0, y: 0, w: g, h: H, c: a, r: 0 }];
+  }
+};
 // Choisit la plus grande taille de texte qui tient sur une page ; sinon deux pages lisibles
-function composer(d, modele, couleur) {
-  const m = MODELES[modele] || MODELES.clair; let D;
-  for (const e of [1.1, 1.05, 1, .96, .92, .88, .97]) { D = new Feuille(e); D.fond = () => []; m.f(D, d, couleur); if (D.pages.length === 1) break; }
+function composer(d, modele, couleur, lettre) {
+  const f = lettre ? LETTRES[modele] || LETTRES.clair : (MODELES[modele] || MODELES.clair).f; let D;
+  for (const e of [1.1, 1.05, 1, .96, .92, .88, .97]) { D = new Feuille(e); D.fond = () => []; f(D, d, couleur); if (D.pages.length === 1) break; }
   return D.pages.map((ops, p) => [...D.fond(p), ...ops]);
 }
 

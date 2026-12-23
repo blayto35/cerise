@@ -29,11 +29,11 @@ function trouveCible(t) {
   if (autre) return { nom: autre[0], famille: autre[1], l: autre.slice(3) };
   return d && X.dips[d.id] ? { nom: d.nom, famille: d.famille, l: X.dips[d.id], dip: d, exact: norm(d.nom) === n } : null;
 }
-let memo = {};
-function cible() {
-  const cle = cv.cible + "|" + infos().diplomes.length; if (memo.cle === cle) return memo.v;
-  const c = trouveCible(cv.cible), v = { ...(c || { nom: "", famille: "general", l: ["Accueil|Travail en équipe|Organisation|Bureautique|Communication|Relation client", "Word|Excel|PowerPoint|Outlook|Canva", "Accueil et renseignement du public|Rangement et préparation de commandes|Saisie et classement de documents|Aide à l'équipe au quotidien", "mettre mon sérieux et mon envie d'apprendre au service de votre équipe"] }), connu: !!c };
-  v.fam = X.familles[v.famille]; [v.faire, v.outils, v.missions] = v.l.slice(0, 3).map(coupe); v.envie = v.l[3]; memo = { cle, v }; return v;
+const memo = {};
+function cible(t = cv.cible) {
+  const cle = t + "|" + infos().diplomes.length; if (memo[cle]) return memo[cle];
+  const c = trouveCible(t), v = { ...(c || { nom: "", famille: "general", l: ["Accueil|Travail en équipe|Organisation|Bureautique|Communication|Relation client", "Word|Excel|PowerPoint|Outlook|Canva", "Accueil et renseignement du public|Rangement et préparation de commandes|Saisie et classement de documents|Aide à l'équipe au quotidien", "mettre mon sérieux et mon envie d'apprendre au service de votre équipe"] }), connu: !!c };
+  v.fam = X.familles[v.famille]; [v.faire, v.outils, v.missions] = v.l.slice(0, 3).map(coupe); v.envie = v.l[3]; return memo[cle] = v;
 }
 const modele = () => cv.modele || cible().fam.modele, couleur = () => cv.couleur || cible().fam.couleur;
 
@@ -46,14 +46,15 @@ function rang(x) { // pour classer du plus récent au plus ancien
 const rempli = x => [x.titre, x.lieu, x.detail].some(v => v?.trim());
 const entrees = l => l.filter(rempli).map((x, i) => [x, i]).sort((a, b) => rang(b[0]) - rang(a[0]) || a[1] - b[1]).map(([x]) => ({ titre: x.titre?.trim(), sous: [x.lieu, x.ville].map(v => v?.trim()).filter(Boolean).join(", "), dates: [x.debut, x.fin].map(v => v?.trim()).filter(Boolean).join(" – "), lignes: (x.detail || "").split("\n").map(s => s.replace(/^[\s•*-]+/, "").trim()).filter(Boolean) }));
 const tel = t => { const n = t.replace(/[\s.-]/g, ""); return /^0\d{9}$/.test(n) ? n.match(/../g).join(" ") : t.trim(); };
-function dispo() { const s = cv.debut.trim(); if (!s) return ""; return /^(imm|d[eè]s|tout|maint|de suite)/i.test(s) ? "Disponible " + (/^imm|^d[eè]s/i.test(s) ? min1(s) : "immédiatement") : "Disponible à partir " + (/^le /i.test(s) ? "du " + s.slice(3) : (/^[aeiouhéâ]/i.test(s) ? "d'" : "de ") + min1(s)); }
-const titreAuto = () => { const c = cv.cible.trim(), C = c && c[0].toUpperCase() + c.slice(1); return cv.but === "Emploi" ? C : [cv.but, C].filter(Boolean).join(" · "); };
+function dispo(t = cv.debut) { const s = t.trim(); if (!s) return ""; return /^(imm|d[eè]s|tout|maint|de suite)/i.test(s) ? "Disponible " + (/^imm|^d[eè]s/i.test(s) ? min1(s) : "immédiatement") : "Disponible à partir " + (/^le /i.test(s) ? "du " + s.slice(3) : (/^[aeiouhéâ]/i.test(s) ? "d'" : "de ") + min1(s)); }
+const titreAuto = (but = cv.but, t = cv.cible) => { const c = t.trim(), C = c && c[0].toUpperCase() + c.slice(1); return but === "Emploi" ? C : [but, C].filter(Boolean).join(" · "); };
+const contact = () => [["Téléphone", tel(cv.tel)], ["E-mail", cv.mail.trim()], ["Ville", cv.ville.trim()], ["Permis", cv.permis], ["En ligne", cv.lien.trim().replace(/^https?:\/\/(www\.)?|\/$/g, "")]].filter(x => x[1]);
 function contenu(demo) {
   const c = cible(), ex = {}, choix = (k, vrai, faux) => { if (vrai.length || !demo) return vrai; ex[k] = 1; return faux; };
-  const alt = cv.but !== "Emploi", contact = [["Téléphone", tel(cv.tel)], ["E-mail", cv.mail.trim()], ["Ville", cv.ville.trim()], ["Permis", cv.permis], ["En ligne", cv.lien.trim().replace(/^https?:\/\/(www\.)?|\/$/g, "")]].filter(x => x[1]), nom = [cv.prenom, cv.nom].map(s => s.trim());
+  const alt = cv.but !== "Emploi", nom = [cv.prenom, cv.nom].map(s => s.trim());
   const d = {
     prenom: nom[0], nomSeul: nom[1], titre: cv.titre.trim() || titreAuto() || (demo ? "Le métier visé" : ""), dispo: [dispo(), cv.rythme.trim(), cv.but === "Alternance" && cv.ecole.trim()].filter(Boolean).join(" · "),
-    contact: choix("contact", contact, [["Téléphone", "06 00 00 00 00"], ["E-mail", "prenom.nom@exemple.fr"], ["Ville", "Rennes"]]),
+    contact: choix("contact", contact(), [["Téléphone", "06 00 00 00 00"], ["E-mail", "prenom.nom@exemple.fr"], ["Ville", "Rennes"]]),
     profil: choix("profil", cv.accroche.trim(), propositions()[0]),
     forms: choix("forms", entrees(cv.forms), [{ titre: c.dip?.complet || "Ta formation", sous: "Ton école, Rennes", dates: "En cours", lignes: [] }, { titre: "Baccalauréat", sous: "Ton lycée, Rennes", dates: "2024", lignes: [] }]),
     exps: choix("exps", entrees(cv.exps), [{ titre: "Ton stage ou ton emploi", sous: "Entreprise, Rennes", dates: "2025", lignes: c.missions.slice(0, 3) }, { titre: "Une autre expérience", sous: "Entreprise, Rennes", dates: "2024", lignes: c.missions.slice(3, 5) }]),
@@ -66,9 +67,9 @@ function contenu(demo) {
   return d;
 }
 const PERSONNE = /^(audio|fleur|secr|aide|auxi|pr[ée]para|assist|infirm|[ée]duc)/i;
-function objectif() {
-  const c = cible(), s = cv.cible.trim(); if (!s) return BUTS[cv.but];
-  return `${BUTS[cv.but]} ${c.exact && !PERSONNE.test(s) ? "en " + (/^(BTS|BAC|CAP|BUT|DCG)/i.test(c.nom) ? c.nom : min1(c.nom)) : "comme " + min1(s.replace(/ ?\(.*\)/, ""))}`;
+function objectif(but = cv.but, t = cv.cible) {
+  const c = cible(t), s = t.trim(); if (!s) return BUTS[but];
+  return `${BUTS[but]} ${c.exact && !PERSONNE.test(s) ? "en " + (/^(BTS|BAC|CAP|BUT|DCG)/i.test(c.nom) ? c.nom : min1(c.nom)) : "comme " + min1(s.replace(/ ?\(.*\)/, ""))}`;
 }
 function propositions() {
   const c = cible(), o = objectif(), choisies = cv.comps.filter(x => c.fam.qualites.includes(x)), q = [...choisies, ...c.fam.qualites.filter(x => !choisies.includes(x))].slice(0, 3).map(min1), exp = entrees(cv.exps).find(x => x.titre && x.sous), su = cv.comps.filter(x => c.faire.includes(x)).slice(0, 3).map(min1);
@@ -118,12 +119,15 @@ const VUES = [
     ${conseil(["Si tu réponds à une annonce, cite le nom de l'entreprise : ça montre que tu ne l'envoies pas au hasard."])}`,
   () => { const v = verifs(); return `<h2 tabindex="-1">${v.some(x => x[2]) ? "Presque fini" : "Ton CV est prêt"}</h2>${v.length ? `<ul class="verifs">${v.map(([t, e, grave]) => `<li class="${grave ? "grave" : ""}"><span>${esc(t)}</span><button type="button" class="efface" data-va="${e}">Compléter</button></li>`).join("")}</ul>` : `<p class="intro">Tout y est. Relis-le une fois à voix haute, puis télécharge-le.</p>`}
     <button type="button" class="voir grand" data-pdf>Télécharger mon CV en PDF</button><p class="mini">Le texte du PDF reste lisible par les logiciels de recrutement. Ton CV est enregistré seulement dans ce navigateur, personne d'autre ne le voit.</p>
-    <button type="button" class="efface" id="cvZero">Tout effacer et recommencer</button>`; }
+    <button type="button" class="efface zero" id="cvZero">Tout effacer et recommencer</button>`; }
 ];
+function verifsContact() {
+  const v = []; if (!(cv.prenom + cv.nom).trim()) v.push("Il manque ton nom."); if (!cv.tel.trim()) v.push("Il manque ton numéro de téléphone."); else if (!/^(0\d{9}|\+\d{8,14})$/.test(cv.tel.replace(/[\s.()-]/g, ""))) v.push("Ton numéro de téléphone semble incomplet.");
+  if (!cv.mail.trim()) v.push("Il manque ton adresse mail."); else if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(cv.mail.trim())) v.push("Ton adresse mail semble mal écrite.");
+  return v;
+}
 function verifs() {
-  const v = [], d = contenu(false), n = cv.accroche.trim().length;
-  if (!d.nom) v.push(["Il manque ton nom.", 2, 1]); if (!cv.tel.trim()) v.push(["Il manque ton numéro de téléphone.", 2, 1]); else if (!/^(0\d{9}|\+\d{8,14})$/.test(cv.tel.replace(/[\s.()-]/g, ""))) v.push(["Ton numéro de téléphone semble incomplet.", 2, 1]);
-  if (!cv.mail.trim()) v.push(["Il manque ton adresse mail.", 2, 1]); else if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(cv.mail.trim())) v.push(["Ton adresse mail semble mal écrite.", 2, 1]);
+  const v = verifsContact().map(t => [t, 2, 1]), d = contenu(false), n = cv.accroche.trim().length;
   if (!d.titre) v.push(["Indique le métier ou le diplôme visé.", 0, 1]); if (!d.forms.length) v.push(["Ajoute au moins une formation.", 3, 1]);
   if (!d.exps.length) v.push(["Ajoute une expérience, même un stage de quelques jours.", 4]); else if (d.exps.some(x => !x.lignes.length)) v.push(["Une expérience n'a pas de missions : deux ou trois lignes la rendent plus parlante.", 4]);
   if ([...d.exps, ...d.forms].some(x => !x.dates)) v.push(["Une expérience ou une formation n'a pas de date.", d.exps.some(x => !x.dates) ? 4 : 3]);
@@ -196,7 +200,7 @@ zone.addEventListener("click", e => {
   if (d.va) return etape(+d.va); if (b.id === "cvAvant") return etape(cv.etape - 1); if (b.id === "cvApres") return etape(cv.etape + 1);
   if (d.pdf !== undefined) return telecharger();
   if (b.id === "cvVoir") { $("#cvGrand").innerHTML = $("#cvApercu").innerHTML; return $("#dCv").showModal(); }
-  if (b.id === "cvZero") { if (confirm("Effacer ton CV de ce navigateur ? Tu ne pourras pas le récupérer.")) { cv = structuredClone(VIDE); etape(0); } return; }
+  if (b.id === "cvZero") { if (confirm("Effacer ton CV de ce navigateur ? Tu ne pourras pas le récupérer, et tes coordonnées disparaîtront aussi de ta lettre.")) { cv = structuredClone(VIDE); etape(0); } return; }
   if (b.id === "cvSansPhoto") { cv.photo = cv.source = ""; return redessine(); }
   if (d.but) { cv.but = d.but; return redessine(`[data-but="${d.but}"]`); }
   if (d.cible) { cv.cible = $("#cv-cible").value = d.cible; sauve(); reconnu(); return apercu(); }
@@ -209,9 +213,11 @@ zone.addEventListener("click", e => {
   if (d.prop) { const t = propositions()[d.prop]; if (cv.accroche.trim() && !propositions().includes(cv.accroche) && !confirm("Remplacer le texte que tu as écrit ?")) return; cv.accroche = $("#cv-accroche").value = t; $$("[data-prop]").forEach(x => x.setAttribute("aria-pressed", x === b)); sauve(); return apercu(); }
 });
 async function ouvrir() {
+  if (pret) return etape(cv.etape, false); // les coordonnées ont pu changer dans l'onglet Lettre
   if (vueBloc) return; vueBloc = true; $("#cvForm").innerHTML = "<p>Je prépare les modèles…</p>";
   try { await Promise.all([P.charger(), window.OUTILS.pret]); pret = true; etape(cv.etape, false); }
   catch { vueBloc = false; $("#cvForm").innerHTML = "<p>Les modèles ne se chargent pas. Vérifie ta connexion, puis reviens sur cet onglet.</p>"; }
 }
+window.CV_OUTILS = { cv: () => cv, sauve, cible, objectif, titreAuto, dispo, contact, entrees, verifsContact, conseil, puce, min1, liste, BUTS, COULEURS }; // partagés avec lettre.js
 document.addEventListener("vue", e => e.detail === "cv" && ouvrir()); if (!zone.hidden) ouvrir();
 }

@@ -11,6 +11,8 @@ Sources : `lib/sources.js` (France Travail, Meteojob, Jobijoba…) et `lib/sourc
 
 Onglet « Mon CV » : `public/cv.js` (étapes), `public/cv-donnees.js` (conseils, compétences et missions par diplôme ou métier) et `public/cv-pdf.js` (modèles, aperçu et PDF). Tout se passe dans le navigateur : le CV n'est envoyé nulle part.
 
+Onglet « Lettre de motivation » : `public/lettre.js` (étapes et phrases proposées) et `public/lettre-donnees.js` (conseils et raisons de postuler par famille de métiers). Il reprend les coordonnées, les conseils par métier et les modèles du CV.
+
 Offres d'alternance : `classeDiplome` (`lib/moteur.js`) reconnaît le diplôme, soit parce que l'annonce le nomme (« Diplôme demandé »), soit d'après le métier (« Correspond à »). Les sigles et écritures sont dans `lib/diplomes.js`.
 
 Directemploi refuse certains passages : dans ce cas, ses dernières offres connues (`directemploi.json`) restent en ligne, 4 jours au plus.
