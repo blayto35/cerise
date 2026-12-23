@@ -43,6 +43,7 @@ const ftTout = (s, max) => async () => { for (let o = 0; o <= max; o += 150) { c
   const termes = [...new Set(DIPLOMES.flatMap(d => d.termes))].slice(0, ESSAI ? 4 : 999), alt = { contrats: ["Alternance"] };
   const villes = ["Paris", "Marseille", "Lyon", "Toulouse", "Nice", "Nantes", "Montpellier", "Strasbourg", "Bordeaux", "Lille", "Rennes", "Reims", "Toulon", "Saint-Étienne", "Le Havre", "Grenoble", "Dijon", "Angers", "Nîmes", "Clermont-Ferrand", "Le Mans", "Brest", "Tours", "Amiens", "Limoges", "Annecy", "Perpignan", "Metz", "Besançon", "Orléans", "Rouen", "Mulhouse", "Caen", "Nancy", "Avignon", "Poitiers", "La Rochelle", "Pau", "Bayonne", "Valence", "Chambéry", "Troyes", "Lorient", "Quimper", "Angoulême"]
     .slice(0, ESSAI ? 2 : 99).map(v => ({ type: "ville", ...U.trouveVille(v) }));
+  const regions = [...new Map(U.departements.map(d => [d.region, { type: "dep", code: d.code }])).values()].slice(0, ESSAI ? 2 : 13); // un département suffit à désigner sa région
   const phares = ["opticien", "vendeur", "assistant administratif", "secrétaire", "communication", "secrétaire médicale", "commercial", "comptable", "esthéticienne", "petite enfance"];
   await Promise.all([
     file("francetravail", [
@@ -53,6 +54,10 @@ const ftTout = (s, max) => async () => { for (let o = 0; o <= max; o += 150) { c
     file("talent", [...termes.flatMap(quoi => [parPages("talent", { quoi, ...alt }, 2), parPages("talent", { quoi }, 2)]), ...villes.flatMap(lieu => [parPages("talent", { lieu, ...alt }, 2), parPages("talent", { lieu }, 2)])], 2),
     file("jobijoba", [...termes.flatMap(quoi => [parPages("jobijoba", { quoi, ...alt }, 1), parPages("jobijoba", { quoi }, 1)]), ...villes.flatMap(lieu => [parPages("jobijoba", { lieu, ...alt }, 1), parPages("jobijoba", { lieu }, 1), ...phares.flatMap(quoi => [parPages("jobijoba", { lieu, quoi }, 1), parPages("jobijoba", { lieu, quoi, ...alt }, 1)])])]),
     file("acuite", ["CDI", "CDD", "Alternance", "Stage", "Indépendant"].map(c => parPages("acuite", { quoi: "opticien", contrats: [c] }, ESSAI ? 1 : 40, "J1405")), 2),
+    file("servicepublic", [...termes.map(quoi => parPages("servicepublic", { quoi }, 4)), parPages("servicepublic", { contrats: ["Alternance"] }, 15), ...regions.map(lieu => parPages("servicepublic", { lieu }, 12))]),
+    file("randstad", [...termes.map(quoi => parPages("randstad", { quoi }, 3)), ...deps.map(code => parPages("randstad", { lieu: { type: "dep", code } }, 5))]),
+    file("stagefr", [...termes.map(quoi => parPages("stagefr", { quoi }, 4)), ...villes.map(lieu => parPages("stagefr", { lieu }, 3))]),
+    file("lhotellerie", regions.map(lieu => parPages("lhotellerie", { lieu }, 3)), 2),
     file("iquesta", ["Alternance", "Stage", "CDI"].map(c => parPages("iquesta", { contrats: [c] }, ESSAI ? 1 : 40)).slice(0, 1), 1)
   ]);
 

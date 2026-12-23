@@ -61,17 +61,14 @@ dialog input:not([type=checkbox]),textarea{width:100%;height:48px;border:1px sol
 .src{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--trait)}.src p{grid-column:1/-1;font-size:15px;color:var(--doux)}.on{color:var(--vert);font-weight:700}.src form{grid-column:1/-1}.src form label{font-size:14px;font-weight:600}#contenuSrc h3{margin:22px 0 6px}
 .src a,.desc a{color:var(--fram)}.suivi{display:grid;gap:8px;border-top:1px solid var(--trait);padding-top:10px}.suivi select{height:44px;border:1px solid var(--trait);border-radius:12px;background:var(--pale);padding:0 10px;font-weight:600;width:100%}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--encre);color:#fff;border-radius:14px;padding:12px 20px;z-index:50;font-weight:600;max-width:calc(100vw - 32px)}
-.deux{display:grid;grid-template-columns:288px minmax(0,1fr);gap:clamp(20px,2.500vw,40px);align-items:start}
-aside{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;scrollbar-width:thin;background:#fff;border-radius:20px;padding:20px;display:grid;gap:22px}
-aside h3,aside legend{font-size:16px;font-weight:700;margin:0 0 10px;padding:0}aside .puces{margin:0}aside .puces label{background:var(--rose2);padding:0 15px;min-height:42px;font-size:15px}aside .puces label:hover{background:var(--rose)}aside .puces label:has(:checked){background:var(--encre)}
-.bloc{display:grid;gap:8px}aside .choix{width:100%;justify-content:space-between}aside .choix select{text-align:right;width:auto}aside .case{display:flex;gap:10px;align-items:center;min-height:36px;font-weight:500}
-aside .rapides{margin:0}aside .rapides h3{width:100%;margin-bottom:2px}aside .rapides a,aside .rapides button{min-height:40px;padding:0 14px;font-size:15px}
-#plusFiltres{display:none}#autresFiltres{display:grid;gap:22px}
+.sous{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:24px}.sous .puces{margin:0}
+.outils{gap:8px 18px;margin:18px 0 22px}.outils .case{font-weight:600}#sousCompte{color:var(--doux);margin-top:6px}
+.fin button{margin:6px}.fin #proches{background:var(--encre);color:#fff}
+.ailleurs{border-top:1px solid var(--trait);padding-top:16px;display:grid;gap:6px;color:var(--doux)}.ailleurs a{color:var(--fram);font-weight:600;display:inline-flex;align-items:center;min-height:44px;margin:0 8px}summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:600}
 .offre{transition:box-shadow .15s}.offre:hover{box-shadow:0 0 0 2px var(--rose)}
 @media(min-width:1500px){.liste{grid-template-columns:repeat(3,minmax(0,1fr))}#listeFav{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1000px){#dOffre{position:fixed;inset:0 0 0 auto;margin:0;height:100vh;max-height:none;width:min(620px,48vw);border-radius:26px 0 0 26px;padding:32px 36px}#dOffre .actions{position:sticky;bottom:-32px;background:#fff;padding:14px 0 20px;margin-bottom:-20px}}
 @media(max-width:1180px){.liste{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:900px){.deux{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;padding:16px;gap:16px}#plusFiltres{display:block}#autresFiltres{display:none;gap:16px}.ouvert #autresFiltres{display:grid}}
 @media(max-width:860px){.barre{grid-template-columns:1fr;gap:4px}.champ+.champ{border-left:0;border-top:1px solid var(--trait)}.go{min-height:54px}.liste{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.haut{padding-block:6px}.logo{font-size:0;gap:0}nav button{padding:0 11px;font-size:15px}.hero h1{padding-right:30vw;font-size:32px}.dessin{top:-30px;width:32vw}.puces button,.puces label{padding:0 14px;font-size:15px}.choix{flex:1 1 auto}#btnDip{flex-basis:100%}dialog{padding:18px}aside .puces label{padding:0 13px}}
+@media(max-width:520px){.haut{padding-block:6px}.logo{font-size:0;gap:0}nav button{padding:0 11px;font-size:15px}.hero h1{padding-right:30vw;font-size:32px}.dessin{top:-30px;width:32vw}.puces button,.puces label{padding:0 14px;font-size:15px}.outils{display:grid;grid-template-columns:1fr 1fr;gap:10px}.outils label:not(.case){display:grid;gap:2px;font-size:14px}.outils select{width:100%;font-size:16px}#ici span{display:none}dialog{padding:18px}}
 @media(prefers-reduced-motion:no-preference){.coeur[aria-pressed=true] svg{animation:pop .25s}@keyframes pop{50%{transform:scale(1.3)}}}

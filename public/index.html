@@ -18,7 +18,6 @@
   <nav aria-label="Navigation principale">
     <button type="button" data-vue="chercher" aria-current="page">Chercher</button>
     <button type="button" data-vue="mesoffres">Mes offres <b id="nbFav" hidden></b></button>
-    <button type="button" id="btnSources">Sources</button>
   </nav>
 </header>
 
@@ -35,49 +34,39 @@
     <form id="form" autocomplete="off">
       <div class="barre">
         <div class="champ">
-          <label for="quoi">Quel métier ?</label>
-          <input id="quoi" type="text" placeholder="Opticienne, vendeuse, assistante…" role="combobox" aria-expanded="false" aria-controls="sugQuoi" aria-autocomplete="list" maxlength="100">
+          <label for="quoi">Métier ou diplôme</label>
+          <input id="quoi" type="text" placeholder="Opticienne, vendeuse, BTS SAM…" role="combobox" aria-expanded="false" aria-controls="sugQuoi" aria-autocomplete="list" maxlength="100">
           <ul class="sug" id="sugQuoi" role="listbox" hidden></ul>
         </div>
         <div class="champ">
           <label for="ou">Où ?</label>
-          <input id="ou" type="text" placeholder="Ville, code postal, département" role="combobox" aria-expanded="false" aria-controls="sugOu" aria-autocomplete="list" maxlength="60">
+          <input id="ou" type="text" placeholder="Ville ou département" role="combobox" aria-expanded="false" aria-controls="sugOu" aria-autocomplete="list" maxlength="60">
           <button type="button" id="ici" title="Utiliser ma position"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span>Autour de moi</span></button>
           <ul class="sug" id="sugOu" role="listbox" hidden></ul>
         </div>
         <button class="go" type="submit">Rechercher</button>
       </div>
       <p class="msg" id="msgLieu" role="status" hidden></p>
+      <div class="sous"><fieldset class="puces" id="contrats"><legend class="vh">Type de contrat</legend></fieldset><button type="button" class="efface" id="btnDip">Voir tous les diplômes</button></div>
     </form>
   </section>
 
-  <div class="corps deux">
-  <aside aria-label="Filtres">
-    <fieldset class="puces" id="contrats"><legend>Type de contrat</legend></fieldset>
-    <div class="bloc"><h3>Diplôme préparé ou obtenu</h3><button type="button" class="choix" id="btnDip"><span>Diplôme</span><b id="txtDip">Tous</b></button><button type="button" class="efface" id="noDip" hidden>Retirer le diplôme</button><label class="case" id="lMention" hidden><input type="checkbox" id="fMention"> Cite mon diplôme</label></div>
-    <button type="button" class="second" id="plusFiltres" aria-expanded="false" aria-controls="autresFiltres">Plus de filtres</button>
-    <div id="autresFiltres">
-      <div class="bloc"><h3>Affiner</h3><label class="choix">Distance <select id="rayon"><option value="0">Ville seule</option><option value="5">5 km</option><option value="10">10 km</option><option value="20" selected>20 km</option><option value="30">30 km</option><option value="50">50 km</option><option value="100">100 km</option></select></label>
-      <label class="choix">Publiée <select id="jours"><option value="0">n'importe quand</option><option value="1">depuis hier</option><option value="3">depuis 3 jours</option><option value="7">depuis 1 semaine</option><option value="14">depuis 2 semaines</option><option value="31">depuis 1 mois</option></select></label>
-      <label class="case"><input type="checkbox" id="fPartiel"> Temps partiel</label>
-      <label class="case"><input type="checkbox" id="fTele"> Télétravail</label></div>
-      <div class="bloc"><div class="rapides"><h3>Même recherche sur</h3><span id="liens"></span><button type="button" id="btnAutres">Autres sites</button></div></div>
-    </div>
-  </aside>
-  <section aria-label="Offres">
-    <div id="accueil" class="accueil"><h2>Pour commencer</h2><div class="idees" id="idees"></div></div>
-    <div id="resultats" hidden>
-      <div class="tete">
-        <div><h2 id="compte" aria-live="polite"></h2><p id="sousCompte"></p></div>
-        <div class="outils">
-          <label>Trier par <select id="tri"><option value="pert">les plus adaptées</option><option value="date">les plus récentes</option><option value="km">les plus proches</option></select></label>
-        </div>
+  <div class="corps">
+    <div id="accueil" class="accueil"><h2>Recherches rapides</h2><div class="idees" id="idees"></div></div>
+    <section id="resultats" aria-label="Offres" hidden>
+      <h2 id="compte" aria-live="polite"></h2><p id="sousCompte"></p>
+      <div class="outils" role="group" aria-label="Affiner">
+        <label id="lRayon">Distance <select id="rayon"><option value="0">Ville seule</option><option value="5">5 km</option><option value="10">10 km</option><option value="20" selected>20 km</option><option value="30">30 km</option><option value="50">50 km</option><option value="100">100 km</option></select></label>
+        <label>Publiée <select id="jours"><option value="0">n'importe quand</option><option value="1">depuis hier</option><option value="3">depuis 3 jours</option><option value="7">depuis 1 semaine</option><option value="14">depuis 2 semaines</option><option value="31">depuis 1 mois</option></select></label>
+        <label>Trier par <select id="tri"><option value="pert">les plus adaptées</option><option value="date">les plus récentes</option><option value="km">les plus proches</option></select></label>
+        <label class="case"><input type="checkbox" id="fPartiel"> Temps partiel</label>
+        <label class="case"><input type="checkbox" id="fTele"> Télétravail</label>
       </div>
-      <div class="etats" id="etats" aria-label="Sources interrogées"></div>
       <ul class="liste" id="liste"></ul>
       <div id="fin" class="fin"></div>
-    </div>
-  </section>
+      <div class="ailleurs"><p>Même recherche sur <span id="liens"></span><button type="button" class="efface" id="btnAutres">Autres sites</button></p>
+      <details><summary id="nbSites">Sites consultés</summary><div class="etats" id="etats"></div><button type="button" class="efface" id="btnSources">Gérer les sites</button></details></div>
+    </section>
   </div>
 </main>
 

@@ -17,10 +17,10 @@ async function recherche(b) {
   const listes = await Promise.all(pris.map(f => json(f + ".json" + v))), par = Object.fromEntries(x.sources.map(s => [s.id, []])), vus = new Set();
   for (const o of listes.flat()) {
     if (vus.has(o.id)) continue; vus.add(o.id);
-    const c = { ...o, desc: o.desc || "" }; if (M.garde(q, c, "enligne")) par[o.sid].push(c);
+    const c = { ...o, desc: o.desc || "" }; if (M.garde(q, c)) par[o.sid].push(c);
   }
   const suite = debut + pas < lots.length ? { i: debut + pas } : null;
-  return [{ debut: x.sources.map(s => s.id) }, ...x.sources.map((s, i) => ({ source: s.id, offres: par[s.id], suite: i ? null : suite, total: 0 }))].map(l => JSON.stringify(l)).join("\n") + "\n";
+  return [{ debut: x.sources.map(s => s.id), compris: { quoi: q.quoi, diplome: q.diplome?.id || "", contrats: q.contrats } }, ...x.sources.map((s, i) => ({ source: s.id, offres: par[s.id], suite: i ? null : suite, total: 0 }))].map(l => JSON.stringify(l)).join("\n") + "\n";
 }
 window.fetch = async (u, o) => {
   if (typeof u !== "string" || !u.startsWith("/api/")) return vrai(u, o);

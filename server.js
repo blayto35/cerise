@@ -1,10 +1,11 @@
 // Cerise : moteur de recherche d'emploi personnel. Lancement : node server.js
 const http = require("http"), fs = require("fs"), path = require("path"), { exec } = require("child_process");
-const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, detailFT } = require("./lib/sources"), { requete, garde, DEJA_CIBLEES } = require("./lib/moteur")(U, DIPLOMES, require("./lib/ecoles"));
+const U = require("./lib/util"), DIPLOMES = require("./lib/diplomes"), { sources, detailFT } = require("./lib/sources"), { requete, garde } = require("./lib/moteur")(U, DIPLOMES, require("./lib/ecoles"));
 const PORT = +process.env.PORT || 4321, URL_SITE = `http://localhost:${PORT}`, CONF = path.join(__dirname, "config.json");
 const CLES = [...new Set(sources.flatMap(s => s.cles || []))];
 const conf = () => { try { return JSON.parse(fs.readFileSync(CONF, "utf8")); } catch { return {}; } };
 const active = (s, k) => !s.cles || s.cles.every(c => k[c]);
+const CIBLEES = new Set(["francetravail", "ftapi", "acuite", "lba", "lhotellerie"]); // une page sans résultat n'y signifie pas la fin
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json" };
 const ouvre = () => { if (!process.env.SANS_NAVIGATEUR) exec(process.platform === "win32" ? `start "" "${URL_SITE}"` : `open "${URL_SITE}" || xdg-open "${URL_SITE}"`); };
 
@@ -17,7 +18,7 @@ const serveur = http.createServer(async (req, res) => {
     if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "")) return json({ erreur: "accès refusé" }, 403);
     if (req.method === "POST" && req.headers.origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.origin)) return json({ erreur: "accès refusé" }, 403);
     const u = new URL(req.url, URL_SITE), p = u.pathname, g = k => u.searchParams.get(k) || "";
-    if (p === "/api/infos") { const k = conf(); return json({ diplomes: DIPLOMES.map(({ id, groupe, nom, complet }) => ({ id, groupe, nom, complet })), sources: sources.map(s => ({ id: s.id, nom: s.nom, active: active(s, k), cles: s.cles || [] })), cles: CLES.filter(c => k[c]) }); }
+    if (p === "/api/infos") { const k = conf(); return json({ diplomes: DIPLOMES.map(({ id, groupe, nom, complet, termes }) => ({ id, groupe, nom, complet, termes })), sources: sources.map(s => ({ id: s.id, nom: s.nom, active: active(s, k), cles: s.cles || [] })), cles: CLES.filter(c => k[c]) }); }
     if (p === "/api/lieux") return json(U.chercheLieux(g("q").slice(0, 60)));
     if (p === "/api/ici") { const a = +g("lat"), b = +g("lon"); return json(Number.isFinite(a) && Number.isFinite(b) ? U.plusProche(a, b) : null); }
     if (p === "/api/metiers") return json(U.suggereMetiers(g("q").slice(0, 60)));
@@ -32,9 +33,9 @@ const serveur = http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });
       const ecrit = o => res.writableEnded || res.write(JSON.stringify(o) + "\n");
       const liste = sources.filter(s => active(s, k) && (suites ? suites[s.id] : !s.utile || s.utile(q)));
-      ecrit({ debut: liste.map(s => s.id), rome: q.rome });
+      ecrit({ debut: liste.map(s => s.id), compris: { quoi: q.quoi, diplome: q.diplome?.id || "", contrats: q.contrats } });
       await Promise.all(liste.map(async s => {
-        try { const r = await s.cherche(q, suites?.[s.id] || null, k); const offres = r.offres.filter(o => garde(q, o, s.id)); if (!offres.length && !DEJA_CIBLEES.has(s.id)) r.suite = null; ecrit({ source: s.id, offres, suite: r.suite, total: r.total || 0 }); }
+        try { const r = await s.cherche(q, suites?.[s.id] || null, k); const offres = r.offres.filter(o => garde(q, o)); if (!offres.length && !CIBLEES.has(s.id)) r.suite = null; ecrit({ source: s.id, offres, suite: r.suite, total: r.total || 0 }); }
         catch (e) { console.log(`[${s.nom}] ${e.message}`); ecrit({ source: s.id, erreur: /timeout|abort/i.test(e.name + e.message) ? "trop lent à répondre" : e.message.slice(0, 80), offres: [], suite: null }); }
       }));
       return res.end();
