@@ -6,3 +6,5 @@ Moteur de recherche d'emploi : réunit les offres de plusieurs sites, avec filtr
 - **Sur PC** : double-clic sur `Lancer Cerise.bat` (Node.js requis), recherche en direct sur les sites.
 
 Chaque offre renvoie vers l'annonce d'origine.
+
+Sources : `lib/sources.js` (France Travail, Meteojob, Jobijoba…) et `lib/sources-plus.js` (HelloWork, enseignes, intérim, employeurs du 35). L'Ille-et-Vilaine est parcourue plus finement, commune par commune et métier par métier. HelloWork limite le nombre de pages par minute : la collecte lui réserve 28 minutes, à petit rythme.

@@ -35,11 +35,27 @@ async function file(sid, taches, n = 3) {
       try { await t(); b.ok++; suite = 0; } catch (e) { b.ko++; suite++; b.err = e.message; await new Promise(r => setTimeout(r, 800)); }
     }
   }));
+  b.s = Math.round((Date.now() - debut) / 1000); // fini à (secondes)
   if (suite >= 12) console.log(`! ${sid} ne répond plus (${b.err}), on continue sans.`);
 }
-const parPages = (sid, q, max, code) => async () => { let c = null; for (let p = 0; p < max; p++) { const r = await S[sid].cherche({ ...vide, ...q }, c, {}); ajoute(sid, r.offres, code); if (!(c = r.suite)) break; } };
+const parPages = (sid, q, max, code) => async () => { let c = null; for (let p = 0; p < max; p++) { const a = c && [...c], r = await S[sid].cherche({ ...vide, ...q }, c, {}).catch(async () => { await new Promise(f => setTimeout(f, 2000)); return S[sid].cherche({ ...vide, ...q }, a, {}); }); ajoute(sid, r.offres, code); if (!(c = r.suite)) break; } };
 const ftTout = (s, max) => async () => { for (let o = 0; o <= max; o += 150) { const r = await ftPage(vide, s, o); ajoute("francetravail", r.offres, s.code); if (o + 150 >= r.total || !r.offres.length) break; } };
 
+// HelloWork limite le nombre de pages par minute : une page à la fois, avec une pause, et on s'arrête s'il insiste.
+// Les pages d'Ille-et-Vilaine d'abord (en suivant leurs liens « métier + ville »), le reste de la France dans le temps restant.
+async function helloWork(pages35, ailleurs, minutes) {
+  const S35 = /-35(\d{3})?\.html$/, vus = new Set(pages35), aLire = [...vus], fin = Date.now() + minutes * 6e4, b = bilan.hellowork = { ok: 0, ko: 0 }, dort = ms => new Promise(f => setTimeout(f, ms));
+  let refus = 0, france = false, pause = 700;
+  for (let i = 0; Date.now() < fin; i++) {
+    if (i >= aLire.length) { if (france) break; france = true; b.pages35 = b.ok; aLire.push(...ailleurs.filter(x => !vus.has(x))); if (i >= aLire.length) break; }
+    const liens = new Set();
+    try { ajoute("hellowork", await S.hellowork.page(aLire[i], france ? null : liens)); b.ok++; refus = 0; }
+    catch (e) { b.ko++; b.err = e.message; if (e.status === 429 || e.status === 403) { if (e.status === 403 || ++refus > 4) { console.log("! hellowork refuse, on s'arrête là."); break; } pause = Math.min(pause + 400, 2500); i--; await dort(6e4); } }
+    if (!france) for (const l of liens) if (S35.test(l) && !vus.has(l)) { vus.add(l); aLire.push(l); }
+    await dort(pause);
+  }
+  b.s = Math.round((Date.now() - debut) / 1000); b.connues35 = vus.size; b.pause = pause;
+}
 (async () => {
   const deps = U.departements.map(d => d.code).slice(0, ESSAI ? 3 : 999), codes = [...new Set(DIPLOMES.flatMap(d => d.rome))].slice(0, ESSAI ? 3 : 999);
   const termes = [...new Set(DIPLOMES.flatMap(d => d.termes))].slice(0, ESSAI ? 4 : 999), alt = { contrats: ["Alternance"] };
@@ -47,18 +63,37 @@ const ftTout = (s, max) => async () => { for (let o = 0; o <= max; o += 150) { c
     .slice(0, ESSAI ? 2 : 99).map(v => ({ type: "ville", ...U.trouveVille(v) }));
   const regions = [...new Map(U.departements.map(d => [d.region, { type: "dep", code: d.code }])).values()].slice(0, ESSAI ? 2 : 13); // un département suffit à désigner sa région
   const phares = ["opticien", "vendeur", "assistant administratif", "secrétaire", "communication", "secrétaire médicale", "commercial", "comptable", "esthéticienne", "petite enfance"];
+  // Ille-et-Vilaine : passage beaucoup plus fin, commune par commune et métier par métier
+  const d35 = { type: "dep", code: "35" }, bourgs = ["Rennes", "Saint-Malo", "Fougères", "Vitré", "Redon", "Bruz", "Cesson-Sévigné", "Saint-Grégoire", "Saint-Jacques-de-la-Lande", "Chantepie", "Pacé", "Betton", "Dinard", "Montfort-sur-Meu", "Janzé", "Châteaugiron", "Bain-de-Bretagne", "Combourg", "Dol-de-Bretagne", "Liffré", "Noyal-sur-Vilaine", "Guichen", "La Guerche-de-Bretagne", "Mordelles", "Le Rheu", "Vern-sur-Seiche", "Thorigné-Fouillard", "Châteaubourg", "Saint-Méen-le-Grand", "Argentré-du-Plessis"]
+    .slice(0, ESSAI ? 2 : 99).map(v => ({ type: "ville", ...U.trouveVille(v, "35") }));
+  const larges = ["vendeur", "opticien", "commercial", "assistant", "secrétaire", "comptable", "communication", "marketing", "ressources humaines", "infirmier", "aide-soignant", "aide à domicile", "auxiliaire de vie", "petite enfance", "éducateur", "professeur", "animateur", "esthéticienne", "coiffeur", "pharmacie", "agent d'entretien", "hôte de caisse", "employé de rayon", "préparateur de commandes", "cariste", "chauffeur", "livreur", "logistique", "opérateur de production", "agroalimentaire", "boucher", "boulanger", "mécanicien", "maintenance", "électricien", "plombier", "maçon", "menuisier", "peintre", "soudeur", "conducteur de travaux", "technicien", "ingénieur", "développeur", "informatique", "banque", "assurance", "immobilier", "juriste", "accueil", "téléconseiller", "chargé de clientèle", "responsable", "chef de projet", "acheteur", "qualité", "laboratoire", "sécurité", "jardinier", "agricole"].slice(0, ESSAI ? 2 : 99);
+  const pres = (sid, p1, p2, alternance) => [...larges.flatMap(quoi => [parPages(sid, { quoi, lieu: bourgs[0] }, p1), parPages(sid, { quoi, lieu: bourgs[1] }, 1)]), ...bourgs.flatMap(lieu => [parPages(sid, { lieu }, p2), ...(alternance ? [parPages(sid, { lieu, ...alt }, p2)] : [])])];
+  const metiersHW = (await S.hellowork.metiers().catch(() => [])).slice(0, ESSAI ? 3 : 999), lieuxHW = [...villes, ...deps.map(code => ({ type: "dep", code }))].map(S.hellowork.lieu);
   await Promise.all([
+    helloWork([S.hellowork.lieu(d35), ...bourgs.map(S.hellowork.lieu), ...metiersHW.map(m => `metier_${m}-departement_ille-et-vilaine-35`)].flatMap(x => [`emploi/${x}.html`, `alternance/${x}.html`]),
+      [...lieuxHW, ...metiersHW.map(m => "metier_" + m)].flatMap(x => [`emploi/${x}.html`, `alternance/${x}.html`]), ESSAI ? 0.4 : 28),
+    file("enseignes", [parPages("enseignes", {}, 1)], 1),
+    file("smartrecruiters", [...new Set([...termes, ...larges, ...villes.map(v => v.nom), ...bourgs.map(v => v.nom)])].map(quoi => parPages("smartrecruiters", { quoi }, 1))),
+    file("mistertemp", [parPages("mistertemp", { lieu: bourgs[0], rayon: 50 }, 10), parPages("mistertemp", {}, ESSAI ? 2 : 320)], 2),
+    file("synergie", ["35", ...deps.filter(d => d !== "35")].map(code => parPages("synergie", { lieu: { type: "dep", code } }, 15))),
+    file("interaction", [parPages("interaction", {}, ESSAI ? 2 : 130)]),
+    file("startpeople", ["35", ...deps.filter(d => d !== "35")].map(code => parPages("startpeople", { lieu: { type: "dep", code } }, 12))),
+    file("actual", [...new Set(["", ...larges, ...termes])].flatMap(quoi => [parPages("actual", { quoi, lieu: d35 }, 1), parPages("actual", { quoi }, 1)]).concat(regions.map(lieu => parPages("actual", { lieu }, 1)))),
+    file("abalone", [parPages("abalone", {}, ESSAI ? 2 : 200)]),
+    file("leclerc", [...bourgs, ...villes].map(lieu => parPages("leclerc", { lieu }, 6))),
+    file("locaux35", [parPages("locaux35", { lieu: d35 }, 12)]),
     file("francetravail", [
+      ...(ESSAI ? ["D1106"] : U.codesRome).map(code => ftTout({ code, dep: "35" }, 900)),   // tous les métiers en Ille-et-Vilaine
       ...codes.flatMap(code => [ftTout({ code, alt: 1 }, 900), ftTout({ code }, 900)]),   // métiers des diplômes, France entière
       ...deps.flatMap(dep => [ftTout({ dep, alt: 1 }, 900), ftTout({ dep }, 900)])          // tous métiers, par département
     ]),
-    file("meteojob", [...termes.flatMap(quoi => [parPages("meteojob", { quoi, ...alt }, 4), parPages("meteojob", { quoi }, 4)]), ...villes.flatMap(lieu => [parPages("meteojob", { lieu, ...alt }, 4), parPages("meteojob", { lieu }, 6)])]),
-    file("talent", [...termes.flatMap(quoi => [parPages("talent", { quoi, ...alt }, 2), parPages("talent", { quoi }, 2)]), ...villes.flatMap(lieu => [parPages("talent", { lieu, ...alt }, 2), parPages("talent", { lieu }, 2)])], 2),
-    file("jobijoba", [...termes.flatMap(quoi => [parPages("jobijoba", { quoi, ...alt }, 1), parPages("jobijoba", { quoi }, 1)]), ...villes.flatMap(lieu => [parPages("jobijoba", { lieu, ...alt }, 1), parPages("jobijoba", { lieu }, 1), ...phares.flatMap(quoi => [parPages("jobijoba", { lieu, quoi }, 1), parPages("jobijoba", { lieu, quoi, ...alt }, 1)])])]),
+    file("meteojob", [...termes.flatMap(quoi => [parPages("meteojob", { quoi, ...alt }, 4), parPages("meteojob", { quoi }, 4)]), ...villes.flatMap(lieu => [parPages("meteojob", { lieu, ...alt }, 4), parPages("meteojob", { lieu }, 6)]), ...pres("meteojob", 4, 8, 1)]),
+    file("talent", [...termes.flatMap(quoi => [parPages("talent", { quoi, ...alt }, 2), parPages("talent", { quoi }, 2)]), ...villes.flatMap(lieu => [parPages("talent", { lieu, ...alt }, 2), parPages("talent", { lieu }, 2)]), ...pres("talent", 2, 3, 1)], 2),
+    file("jobijoba", [...termes.flatMap(quoi => [parPages("jobijoba", { quoi, ...alt }, 1), parPages("jobijoba", { quoi }, 1)]), ...villes.flatMap(lieu => [parPages("jobijoba", { lieu, ...alt }, 1), parPages("jobijoba", { lieu }, 1), ...phares.flatMap(quoi => [parPages("jobijoba", { lieu, quoi }, 1), parPages("jobijoba", { lieu, quoi, ...alt }, 1)])]), ...pres("jobijoba", 1, 1, 1)]),
     file("acuite", ["CDI", "CDD", "Alternance", "Stage", "Indépendant"].map(c => parPages("acuite", { quoi: "opticien", contrats: [c] }, ESSAI ? 1 : 40, "J1405")), 2),
-    file("servicepublic", [...termes.map(quoi => parPages("servicepublic", { quoi }, 4)), parPages("servicepublic", { contrats: ["Alternance"] }, 15), ...regions.map(lieu => parPages("servicepublic", { lieu }, 12))]),
-    file("randstad", [...termes.map(quoi => parPages("randstad", { quoi }, 3)), ...deps.map(code => parPages("randstad", { lieu: { type: "dep", code } }, 5))]),
-    file("stagefr", [...termes.map(quoi => parPages("stagefr", { quoi }, 4)), ...villes.map(lieu => parPages("stagefr", { lieu }, 3))]),
+    file("servicepublic", [...termes.map(quoi => parPages("servicepublic", { quoi }, 4)), parPages("servicepublic", { contrats: ["Alternance"] }, 15), ...regions.map(lieu => parPages("servicepublic", { lieu }, 12)), ...larges.map(quoi => parPages("servicepublic", { quoi, lieu: d35 }, 4))]),
+    file("randstad", [...termes.map(quoi => parPages("randstad", { quoi }, 3)), ...deps.map(code => parPages("randstad", { lieu: { type: "dep", code } }, code === "35" ? 30 : 5))]),
+    file("stagefr", [...termes.map(quoi => parPages("stagefr", { quoi }, 4)), ...villes.map(lieu => parPages("stagefr", { lieu }, 3)), ...pres("stagefr", 2, 5)]),
     file("lhotellerie", regions.map(lieu => parPages("lhotellerie", { lieu }, 3)), 2),
     file("iquesta", ["Alternance", "Stage", "CDI"].map(c => parPages("iquesta", { contrats: [c] }, ESSAI ? 1 : 40)).slice(0, 1), 1)
   ]);
